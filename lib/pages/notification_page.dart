@@ -13,7 +13,7 @@ class _NotificationPageState extends State<NotificationPage> {
   final List<Map<String, String>> notifications = [
     {
       'title': 'Test',
-      'body': 'İhtiyacım bildirimi geldi',
+      'body': 'Dilediğin bildirimi geldi',
       'time': 'Şimdi',
     },
   ];

@@ -1,3 +1,7 @@
+import 'market_presentation_v11.dart';
+import 'market_garage_v9.dart';
+import 'market_single_cart.dart';
+import 'market_firestore_edit_v8.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
@@ -12,10 +16,12 @@ const String adminEmail = 'mehmetilik19@gmail.com';
 
 class MarketDetayPage extends StatefulWidget {
   final MarketListingModel item;
+  final Future<void> Function(MarketListingModel)? onAdd;
 
   const MarketDetayPage({
     super.key,
     required this.item,
+    this.onAdd,
   });
 
   @override
@@ -25,6 +31,8 @@ class MarketDetayPage extends StatefulWidget {
 class _MarketDetayPageState extends State<MarketDetayPage> {
   late MarketListingModel item;
   int selectedIndex = 0;
+  num quantity=1;
+  GarageVehicle? _garage;
 
   late final DatabaseReference _commentsRef;
   late final Stream<DatabaseEvent> _commentsStream;
@@ -33,6 +41,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
   void initState() {
     super.initState();
     item = widget.item;
+    GarageVehicle.load().then((v){if(mounted)setState(()=>_garage=v);});
     _commentsRef =
         FirebaseDatabase.instance.ref('market_comments/${item.id}');
     _commentsStream = _commentsRef.onValue.asBroadcastStream();
@@ -46,12 +55,14 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     return int.tryParse(_s(value)) ?? fallback;
   }
 
+  bool get _firestore => item.attrs['_v4']==true || item.attrs['_live']==true;
   bool get _canManage {
     final user = FirebaseAuth.instance.currentUser;
     final email = (user?.email ?? '').toLowerCase().trim();
     final uid = user?.uid ?? '';
     final ownerUid = _s(item.attrs['ownerUid']);
 
+    if (_firestore) return email == adminEmail.toLowerCase();
     return email == adminEmail.toLowerCase() ||
         (uid.isNotEmpty && uid == ownerUid);
   }
@@ -103,7 +114,8 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     }
 
     add('Marka', item.brand);
-    add('Durum', item.condition == '1el' ? '1. El' : '2. El');
+    if (!marketProduce(item)) add('Durum', item.condition == '1el' ? '1. El' : '2. El');
+    if (marketProduce(item)) add('Satış birimi', marketUnit(item));
     add('Şehir', item.city);
     add('Kategori', item.categoryPath);
     add('Materyal', item.attrs['material'] ?? item.attrs['materyal']);
@@ -111,6 +123,28 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     add('Yükseklik', item.attrs['height'] ?? item.attrs['yukseklik']);
     add('Genişlik', item.attrs['width'] ?? item.attrs['genislik']);
     add('Derinlik', item.attrs['depth'] ?? item.attrs['derinlik']);
+    add('Araç markası', item.attrs['vehicleBrand']);
+    add('Araç modeli', item.attrs['vehicleModel']);
+    add('Model yılı', item.attrs['year']);
+    add('Parça grubu', item.attrs['group']);
+    add('Parça', item.attrs['part']);
+    add('Motor türü', item.attrs['motorMode']);
+    add('Motor hacmi', item.attrs['motorVolume']);
+    add('Motor parçası', item.attrs['motorPart']);
+    add('OEM', item.attrs['oem'] ?? item.attrs['oemNumber']);
+    add('Model', item.attrs['model']);
+    add('Boyut', item.attrs['size']);
+    add('Garanti', item.attrs['warranty']);
+    add('Kapasite', item.attrs['capacity']);
+    add('Voltaj', item.attrs['voltage']);
+    add('Güç', item.attrs['power']);
+    add('Model', item.attrs['productModel']);
+    add('Parça kodu', item.attrs['manufacturerPartNumber']);
+    add('Barkod', item.attrs['barcode']);
+    final oem=item.attrs['oemReferences']; if(oem is List) add('OEM',oem.join(', '));
+    final specs=item.attrs['attributes']; if(specs is Map) { for(final e in specs.entries) { if(!RegExp(r'tedarikçi|tedarikci|supplier|cost|alış|alis|profit|kâr|kar oran|sourceurl',caseSensitive:false).hasMatch(e.key.toString())) add(e.key.toString(),e.value); } }
+    final fits=item.attrs['fitments']; if(fits is List) { for(final f in fits.whereType<Map>()) { if(f['verified']==true) add('Araç uyumu','${f['make']} ${f['model']} ${f['yearFrom']}–${f['yearTo']} ${f['engineCode']??''}'); } }
+    if(item.attrs['_v4']==true) add('Temin','Sipariş üzerine temin edilir');
 
     return result;
   }
@@ -146,7 +180,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     final updated = await Navigator.push<MarketListingModel>(
       context,
       MaterialPageRoute(
-        builder: (_) => MarketIlanDuzenlePage(item: item),
+        builder: (_) => _firestore ? MarketFirestoreEditV8(item:item) : MarketIlanDuzenlePage(item: item),
       ),
     );
 
@@ -169,8 +203,8 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('İlan silinsin mi?'),
-        content: const Text('Bu işlem geri alınamaz.'),
+        title: Text(_firestore?'İlan yayından kaldırılsın mı?':'İlan silinsin mi?'),
+        content: Text(_firestore?'Kayıt saklanır, müşteriye gösterilmez.':'Bu işlem geri alınamaz.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -178,7 +212,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sil'),
+            child: Text(_firestore?'Yayından kaldır':'Sil'),
           ),
         ],
       ),
@@ -187,7 +221,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     if (confirmed != true) return;
 
     try {
-      await MarketRtdbService().deleteListing(item.id);
+      if (_firestore) { await hideFirestoreMarket(item); } else { await MarketRtdbService().deleteListing(item.id); }
 
       if (!mounted) return;
       _snack('İlan silindi');
@@ -198,7 +232,10 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
   }
 
   void _addToCart() {
-    MarketCart.add(item, qty: 1);
+    final qty=marketProduce(item)?quantity:1;
+    if(marketProduce(item)&&(!marketPriceReady(item)||qty<1||qty>marketAvailable(item))){_snack('Yeterli stok yok.');return;}
+    if(widget.onAdd!=null){widget.onAdd!(item.copyWith(attrs:{...item.attrs,'_chosenQty':qty}));return;}
+    MarketCart.add(item, qty: qty);
     _snack('Sepete eklendi ✅');
   }
 
@@ -299,7 +336,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
     final cover = photos.isEmpty ? null : photos[safeIndex];
 
     final hasDiscount =
-        item.oldPrice > item.price && item.oldPrice > 0;
+        marketPrevious(item)>marketMinor(item) && marketMinor(item)>0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
@@ -365,7 +402,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
                 const SizedBox(height: 8),
                 if (hasDiscount) ...[
                   Text(
-                    '${item.oldPrice} TL',
+                    marketTl(marketPrevious(item)),
                     style: const TextStyle(
                       fontSize: 14,
                       color: Colors.grey,
@@ -377,7 +414,7 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
                   const SizedBox(height: 2),
                 ],
                 Text(
-                  '${item.price} TL',
+                  marketPriceReady(item)?'${marketTl(marketMinor(item))}${marketUnitSuffix(item)}':'Fiyat belirlenecek',
                   style: TextStyle(
                     fontSize: 25,
                     fontWeight: FontWeight.w900,
@@ -394,14 +431,16 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
+                        Flexible(child: Text(
                           'İlan Kodu: $_ilanCode',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Colors.black.withOpacity(0.62),
                           ),
-                        ),
+                        )),
                         const SizedBox(width: 5),
                         Icon(
                           Icons.copy_rounded,
@@ -415,6 +454,8 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
               ],
             ),
           ),
+          if (_garage!=null && ('${item.categoryMain} ${item.categoryPath}').toLowerCase().contains('oto'))
+            _WhiteSection(child:ListTile(leading:Icon(item.attrs['_v4']==true && _garage!.matches(item.attrs['fitments'])?Icons.check_circle_outline:Icons.info_outline),title:Text(item.attrs['_v4']==true && _garage!.matches(item.attrs['fitments'])?'Araç kaydı eşleşiyor':'Uyumluluk teyidi gerekli'),subtitle:Text('${_garage!.label}\nOEM ve şasi üzerinden son kontrol yapın.'))),
           if (_descriptionItems.isNotEmpty)
             _WhiteSection(
               child: _ProductInfo(items: _descriptionItems),
@@ -423,12 +464,18 @@ class _MarketDetayPageState extends State<MarketDetayPage> {
             _WhiteSection(
               child: _ProductFeatures(features: _features),
             ),
+          if(marketProduce(item)) _WhiteSection(child:Column(children:[
+            const Text('Miktar seçiniz',style:TextStyle(fontWeight:FontWeight.bold)),
+            if(marketOnRequest(item)) const Text('Sipariş üzerine tedarik'),
+            Row(mainAxisAlignment:MainAxisAlignment.center,children:[IconButton(onPressed:quantity-marketStep(item)>=1?()=>setState(()=>quantity-=marketStep(item)):null,icon:const Icon(Icons.remove_circle_outline)),Text('${marketQty(quantity)} ${marketUnit(item)}'),IconButton(onPressed:quantity+marketStep(item)<=marketAvailable(item)?()=>setState(()=>quantity+=marketStep(item)):null,icon:const Icon(Icons.add_circle_outline))]),
+            Text(marketPriceReady(item)?'Toplam: ${marketTl(marketLineMinor(item,quantity))}':'Fiyat belirlenecek'),
+          ])),
           _WhiteSection(
             child: SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton.icon(
-                onPressed: _addToCart,
+                onPressed: marketProduce(item)&&(!marketPriceReady(item)||marketAvailable(item)<quantity)?null:_addToCart,
                 icon: const Icon(Icons.add_shopping_cart),
                 label: const Text(
                   'Sepete Ekle',

@@ -1,3 +1,4 @@
+import 'general_search_v8.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -6,6 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ihtiyacim/pages/notification_page.dart';
 import 'package:ihtiyacim/features/admin/admin_menu_page.dart';
+import '../models/ilan_model.dart';
+import 'esya_ilan_detay_page.dart';
+import 'can_dostum_detay_page.dart';
 
 import 'esya_paylas_page.dart';
 import 'market_page.dart';
@@ -16,7 +20,6 @@ import 'gecerken_beni_de_al_page.dart';
 import 'engelsiz_is_page.dart';
 import 'ustam_page.dart';
 import 'oyun_menu_page.dart';
-
 import 'daily_wheel_page.dart';
 
 import 'package:ihtiyacim/models/market_listing_model.dart';
@@ -237,8 +240,9 @@ class _HomePageState extends State<HomePage> {
   String _s(dynamic v) => (v ?? '').toString().trim();
 
   Future<void> _searchByCode() async {
-    final code = _searchController.text.trim().toUpperCase();
 
+    final rawCode = _searchController.text.trim();
+    final code = rawCode.toUpperCase();
     if (code.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Lütfen ilan kodu girin')),
@@ -250,6 +254,111 @@ class _HomePageState extends State<HomePage> {
     setState(() => _searching = true);
 
     try {
+      if (code.startsWith('CD-')) {
+        final id = rawCode.substring(3);
+
+        if (id.isEmpty ||
+            RegExp(r'[.#$\[\]/\x00-\x1F\x7F]').hasMatch(id)) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Geçersiz ilan kodu'),
+            ),
+          );
+          return;
+        }
+
+        final canSnap = await FirebaseDatabase.instance
+            .ref('can_dostum/items/$id')
+            .get();
+
+        if (!mounted) return;
+
+        if (canSnap.exists && canSnap.value is Map) {
+          final ilan = IlanModel.fromMap(
+            id,
+            Map<dynamic, dynamic>.from(
+              canSnap.value as Map,
+            ),
+          );
+
+          if (ilan.status == 'active') {
+            _searchController.clear();
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CanDostumDetayPage(
+                  ilan: ilan,
+                ),
+              ),
+            );
+            return;
+          }
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aktif Can Dostum ilanı bulunamadı'),
+          ),
+        );
+        return;
+      }
+      if (code.startsWith('UAV-')) {
+        final id = rawCode.substring(4);
+
+        if (id.isEmpty ||
+            RegExp(r'[.#$\[\]/\x00-\x1F\x7F]').hasMatch(id)) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Geçersiz ilan kodu'),
+            ),
+          );
+          return;
+        }
+
+        final esyaSnap = await FirebaseDatabase.instance
+            .ref('esya_paylas/items/$id')
+            .get();
+
+        if (!mounted) return;
+
+        if (esyaSnap.exists && esyaSnap.value is Map) {
+          final ilan = IlanModel.fromMap(
+            id,
+            Map<dynamic, dynamic>.from(
+              esyaSnap.value as Map,
+            ),
+          );
+
+          if (ilan.status == 'active') {
+            _searchController.clear();
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => EsyaIlanDetayPage(
+                  ilan: ilan,
+                ),
+              ),
+            );
+            return;
+          }
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aktif eşya ilanı bulunamadı'),
+          ),
+        );
+        return;
+      }
+      if (!code.startsWith('MKT-') || code.startsWith('MKT-V4-') || code.startsWith('MKT-CAT-')) {
+        if (!mounted) return;
+        Navigator.push(context,MaterialPageRoute(builder:(_)=>GeneralSearchV8(query:rawCode)));
+        return;
+      }
       final ref = FirebaseDatabase.instance.ref('market_listings');
       final snap = await ref.get();
 
@@ -367,7 +476,7 @@ class _HomePageState extends State<HomePage> {
         onTap: () => _go(context, const NobetciEczanePage()),
       ),
       _HomeItem(
-        title: 'İhtiyacım',
+        title: 'Market',
         subtitle: 'Keşfet',
         icon: Icons.card_giftcard_rounded,
         iconColor: const Color(0xFFFFA500),
@@ -849,7 +958,7 @@ class _Header extends StatelessWidget {
                   _GradientTitle(),
                   SizedBox(height: 6),
                   Text(
-                    'her gün bir şey, bir gün her şey değişir',
+                    'Her şey bir gün, bir gün her şey değişir.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -921,7 +1030,7 @@ class _GradientTitle extends StatelessWidget {
         ).createShader(bounds);
       },
       child: const Text(
-        'İHTİYACIM',
+        'DİLEDİĞİN',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -1421,7 +1530,7 @@ class _KesfetPageState extends State<KesfetPage> {
       page: EsyaPaylasPage(),
     ),
     'market': const _DiscoverItem(
-      title: 'İhtiyacım',
+      title: 'Market',
       subtitle: 'Uygun ürünleri ve ihtiyaçlarını buradan keşfet.',
       icon: Icons.storefront_outlined,
       color: Color(0xFF14C76F),
@@ -1646,7 +1755,7 @@ ${contact.isEmpty ? 'Belirtilmedi' : contact}
       scheme: 'mailto',
       path: 'ihtiyacim2026@gmail.com',
       queryParameters: {
-        'subject': 'İhtiyacım - $_type',
+        'subject': 'Dilediğin - $_type',
         'body': fullBody,
       },
     );
@@ -1916,7 +2025,7 @@ class _IhtiyacimdaBugunBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'İhtiyacımda Bugün',
+                      'Dilediğin’de Bugün',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1979,47 +2088,121 @@ class _IhtiyacimdaBugunBanner extends StatelessWidget {
 
 class IhtiyacimdaBugunPage extends StatelessWidget {
   const IhtiyacimdaBugunPage({super.key});
+  Widget _dailyListingCard({
+    required String path,
+    required String title,
+    required IconData icon,
+  }) {
+    return StreamBuilder<DatabaseEvent>(
+      stream: FirebaseDatabase.instance.ref(path).onValue,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _TodayCard(
+            icon: icon,
+            title: title,
+            text: 'Veriler alınamadı.',
+          );
+        }
+
+        if (!snapshot.hasData) {
+          return _TodayCard(
+            icon: icon,
+            title: title,
+            text: 'Yükleniyor...',
+          );
+        }
+
+        final now = DateTime.now().toUtc().add(
+          const Duration(hours: 3),
+        );
+
+        final today = DateTime.utc(
+          now.year,
+          now.month,
+          now.day,
+        ).subtract(const Duration(hours: 3));
+
+        final start = today.millisecondsSinceEpoch;
+        final end = today.add(
+          const Duration(days: 1),
+        ).millisecondsSinceEpoch;
+
+        final items = <IlanModel>[];
+
+        for (final child in snapshot.data!.snapshot.children) {
+          final value = child.value;
+
+          if (value is Map) {
+            final ilan = IlanModel.fromMap(
+              child.key ?? '',
+              Map<dynamic, dynamic>.from(value),
+            );
+
+            if (ilan.createdAt >= start &&
+                ilan.createdAt < end &&
+                ilan.status == 'active') {
+              items.add(ilan);
+            }
+          }
+        }
+
+        items.sort(
+              (a, b) => b.createdAt.compareTo(a.createdAt),
+        );
+
+        final titles = items
+            .take(3)
+            .map((item) => '• ${item.title}')
+            .join('\n');
+
+        return _TodayCard(
+          icon: icon,
+          title: title,
+          text: items.isEmpty
+              ? 'Bugün henüz yeni ilan verilmedi.'
+              : 'Bugün ${items.length} yeni ilan yayınlandı.\n$titles',
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: HomePage.bgBottom,
       appBar: AppBar(
-        title: const Text('İhtiyacımda Bugün'),
+        title: const Text('Dilediğin’de Bugün'),
         backgroundColor: HomePage.accent,
         foregroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
+        children:  [
           _TodayCard(
             icon: Icons.campaign_outlined,
             title: 'Günün Duyurusu',
             text:
-            'İhtiyacım’da güncel duyurular ve yenilikler burada gösterilir.',
+            'Dilediğin’de güncel duyurular ve yenilikler burada gösterilir.',
           ),
-          _TodayCard(
+          _dailyListingCard(
+            path: 'esya_paylas/items',
+            title: 'Bugün Verilen Eşya İlanları',
             icon: Icons.inventory_2_outlined,
-            title: 'Bugün Verilen İlanlar',
-            text:
-            'Eşya paylaşımı, yardım ve ihtiyaç ilanlarının özeti burada yer alır.',
           ),
-          _TodayCard(
+          _dailyListingCard(
+            path: 'market_listings',
+            title: 'Bugünkü Market İlanları',
             icon: Icons.shopping_cart_outlined,
-            title: 'Market Hareketleri',
-            text: 'Yapılan alışverişler ve market hareketleri burada özetlenir.',
           ),
-          _TodayCard(
-            icon: Icons.accessible_forward_outlined,
+          _dailyListingCard(
+            path: 'engelsiz_is/items',
             title: 'Engelsiz İş',
-            text:
-            'İş arayan ve işçi arayan ilanların günlük özeti burada görünür.',
+            icon: Icons.accessible_forward_outlined,
           ),
-          _TodayCard(
-            icon: Icons.pets_outlined,
+          _dailyListingCard(
+            path: 'can_dostum/items',
             title: 'Can Dostum',
-            text:
-            'Can dostlarımız için verilen ilanların günlük özeti burada yer alır.',
+            icon: Icons.pets_outlined,
           ),
         ],
       ),

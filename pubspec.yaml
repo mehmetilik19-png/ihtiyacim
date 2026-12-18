@@ -1,7 +1,7 @@
 name: ihtiyacim
-description: Ihtiyacim mobil uygulamasi
+description: Diledigin mobil uygulamasi
 publish_to: 'none'
-version: 1.0.18+18
+version: 2.1.0+30
 
 environment:
   sdk: ">=3.1.0 <4.0.0"
@@ -27,12 +27,13 @@ dependencies:
 
   intl: ^0.19.0
   image_picker: ^1.1.2
-  http: ^1.2.2
+  http: ^1.6.0
   uuid: ^4.4.0
   shared_preferences: ^2.2.3
   webview_flutter: ^4.7.0
   cached_network_image: ^3.3.1
   audioplayers: ^6.5.1
+  cloud_functions: ^5.6.2
 
 dev_dependencies:
   flutter_test:
@@ -44,6 +45,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/diledigin/logo.png
     - assets/sfx/
     - assets/bgm/
     - assets/icon/Adsız tasarım.png
@@ -51,5 +53,5 @@ flutter:
 flutter_icons:
   android: true
   ios: true
-  image_path: "assets/icon/Adsız tasarım.png"
+  image_path: "assets/diledigin/logo.png"
   min_sdk_android: 21

@@ -2,14 +2,14 @@ import 'package:ihtiyacim/models/market_listing_model.dart';
 
 class CartLine {
   final MarketListingModel item;
-  int qty;
+  num qty;
   CartLine({required this.item, required this.qty});
 }
 
 class MarketCart {
   static final List<CartLine> lines = [];
 
-  static void add(MarketListingModel item, {int qty = 1}) {
+  static void add(MarketListingModel item, {num qty = 1}) {
     final i = lines.indexWhere((x) => x.item.id == item.id);
     if (i >= 0) {
       lines[i].qty += qty;
@@ -18,7 +18,7 @@ class MarketCart {
     }
   }
 
-  static void setQty(String itemId, int qty) {
+  static void setQty(String itemId, num qty) {
     final i = lines.indexWhere((x) => x.item.id == itemId);
     if (i < 0) return;
 
@@ -37,8 +37,8 @@ class MarketCart {
     lines.clear();
   }
 
-  static int get totalTl {
-    var s = 0;
+  static num get totalTl {
+    num s = 0;
     for (final l in lines) {
       s += (l.item.price * l.qty);
     }

@@ -146,6 +146,7 @@ class _MarketIlanDuzenlePageState extends State<MarketIlanDuzenlePage> {
 
     try {
       final attrs = Map<String, dynamic>.from(widget.item.attrs)
+        ..['previousPriceMinor'] = newPrice != widget.item.price ? widget.item.price * 100 : (widget.item.attrs['previousPriceMinor'] ?? oldPrice * 100)
         ..['oldPrice'] = oldPrice
         ..['ilanCode'] = widget.item.ilanCode;
 

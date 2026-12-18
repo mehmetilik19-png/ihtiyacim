@@ -155,11 +155,15 @@ class _SplashPageState extends State<SplashPage>
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.handshake_rounded,
-                                    color: Colors.white,
-                                    size: 50,
-                                  ),
+                                  child: ClipRRect(
+  borderRadius: BorderRadius.circular(24),
+  child: Image.asset(
+    'assets/diledigin/logo.png',
+    width: 120,
+    height: 120,
+    fit: BoxFit.cover,
+  ),
+),
                                 ),
                               ],
                             ),
@@ -179,7 +183,7 @@ class _SplashPageState extends State<SplashPage>
                             child: Column(
                               children: [
                                 const Text(
-                                  'İHTİYACIM',
+                                  'DİLEDİĞİN',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Color(0xFF071533),
@@ -205,7 +209,7 @@ class _SplashPageState extends State<SplashPage>
                                 ),
                                 const SizedBox(height: 14),
                                 const Text(
-                                  'Paylaşmanın en kolay hali',
+                                  'Her şey bir gün, bir gün her şey değişir.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Color(0xFF41506F),
