@@ -1,3 +1,4 @@
+
 workflows:
   ios-release:
     name: iOS Release
@@ -11,6 +12,8 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
+      vars:
+        APP_STORE_CONNECT_ALTOOL_ADDITIONAL_ARGUMENTS: "--use-old-altool"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.esma.ihtiyacim
@@ -18,7 +21,7 @@ workflows:
     scripts:
       - name: Set app version
         script: |
-          sed -i '' 's/^version:.*/version: 1.0.25+25/' pubspec.yaml
+          sed -i '' 's/^version:.*/version: 1.0.27+27/' pubspec.yaml
 
       - name: Set bundle id
         script: |
@@ -77,7 +80,7 @@ workflows:
           EOF
 
       - name: Build IPA
-        script: flutter build ipa --release --build-number=25 --build-name=1.0.25 --export-options-plist=ios/ExportOptions.plist
+        script: flutter build ipa --release --build-number=27 --build-name=1.0.27 --export-options-plist=ios/ExportOptions.plist
 
     artifacts:
       - build/ios/ipa/*.ipa
@@ -99,13 +102,13 @@ workflows:
     scripts:
       - name: Set app version
         script: |
-          sed -i 's/^version:.*/version: 1.0.25+25/' pubspec.yaml
+          sed -i 's/^version:.*/version: 1.0.27+27/' pubspec.yaml
 
       - name: Get dependencies
         script: flutter pub get
 
       - name: Build Android App Bundle
-        script: flutter build appbundle --release --build-number=25 --build-name=1.0.25
+        script: flutter build appbundle --release --build-number=27 --build-name=1.0.27
 
     artifacts:
       - build/app/outputs/bundle/release/app-release.aab
