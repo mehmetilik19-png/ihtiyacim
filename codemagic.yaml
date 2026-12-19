@@ -1,4 +1,3 @@
-
 workflows:
   ios-release:
     name: iOS Release
@@ -80,7 +79,7 @@ workflows:
           EOF
 
       - name: Build IPA
-        script: flutter build ipa --release --build-number=30 --build-name=2.1.0 --export-options-plist=ios/ExportOptions.plist
+        script: flutter build ipa --release --build-number=31 --build-name=2.1.0 --export-options-plist=ios/ExportOptions.plist
 
     artifacts:
       - build/ios/ipa/*.ipa
