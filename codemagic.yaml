@@ -21,7 +21,7 @@ workflows:
     scripts:
       - name: Set app version
         script: |
-          sed -i '' 's/^version:.*/version: 2.1.0+30/' pubspec.yaml
+          sed -i '' 's/^version:.*/version: 2.1.0+31/' pubspec.yaml
 
       - name: Set bundle id
         script: |
