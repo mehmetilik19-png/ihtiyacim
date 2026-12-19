@@ -20,7 +20,7 @@ workflows:
     scripts:
       - name: Set app version
         script: |
-          sed -i '' 's/^version:.*/version: 2.1.0+31/' pubspec.yaml
+          sed -i '' 's/^version:.*/version: 2.1.1+32/' pubspec.yaml
 
       - name: Set bundle id
         script: |
@@ -79,7 +79,7 @@ workflows:
           EOF
 
       - name: Build IPA
-        script: flutter build ipa --release --build-number=31 --build-name=2.1.0 --export-options-plist=ios/ExportOptions.plist
+        script: flutter build ipa --release --build-number=32 --build-name=2.1.1 --export-options-plist=ios/ExportOptions.plist
 
     artifacts:
       - build/ios/ipa/*.ipa
