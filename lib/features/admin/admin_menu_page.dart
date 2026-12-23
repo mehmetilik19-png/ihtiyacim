@@ -1,3 +1,4 @@
+import '../../pages/dilek_kutusu_page.dart';
 import 'package:flutter/material.dart';
 
 import 'admin_orders_page.dart';
@@ -23,6 +24,12 @@ class AdminMenuPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _AdminTile(
+            icon: Icons.auto_awesome_rounded,
+            title: 'Dilek Kutusu',
+            subtitle: 'Dilek ve gönüllü başvurularını yönet',
+            onTap: () => _go(context, const DilekYonetimPage()),
+          ),
           _AdminTile(
             icon: Icons.shopping_bag_outlined,
             title: 'Siparişler',

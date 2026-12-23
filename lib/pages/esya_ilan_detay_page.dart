@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
@@ -547,6 +548,68 @@ class EsyaIlanDetayPage extends StatelessWidget {
               fontSize: 23,
               height: 1.2,
               fontWeight: FontWeight.w900,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _primarySoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _borderColor),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.tag,
+                  color: _primaryColor,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'İlan Kodu',
+                        style: TextStyle(
+                          color: _mutedColor,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        ilan.ilanCode,
+                        style: const TextStyle(
+                          color: _textColor,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'İlan kodunu kopyala',
+                  icon: const Icon(
+                    Icons.copy_rounded,
+                    color: _primaryColor,
+                  ),
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: ilan.ilanCode),
+                    );
+
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('İlan kodu kopyalandı'),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
 

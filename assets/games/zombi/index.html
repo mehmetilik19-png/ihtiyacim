@@ -1,0 +1,495 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Zombi İstilası 6 – Hayatta Kalma Üssü</title><style>*{box-sizing:border-box}body{margin:0;background:#121918;color:#eee;font:15px system-ui;overflow:hidden}canvas{display:block;touch-action:none}#hud{position:absolute;top:10px;left:12px;right:12px;pointer-events:none;text-shadow:0 2px 4px black}#hud b{color:#f4d28a}#hp{height:8px;background:#25382c;margin:5px 0;width:180px}#hp i{display:block;background:#8ed16c;height:100%}.page{position:absolute;inset:0;background:#111b19f5;padding:24px;overflow:auto;text-align:center}.hide{display:none!important}button{background:#c2dd92;color:#172019;border:0;border-radius:8px;padding:12px;font-weight:800;margin:5px;cursor:pointer;touch-action:none}button:disabled{opacity:.35}h1{color:#c2dd92;font-size:40px}#actions{position:absolute;bottom:15px;right:12px;display:flex;align-items:end;gap:4px}#fire{border-radius:50%;width:76px;height:76px;background:#b24b36;color:white}#loot{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);width:min(330px,90%);background:#17221ff5;border:1px solid #c2dd92;border-radius:10px;padding:10px;text-align:center}#joy{position:absolute;left:22px;bottom:22px;width:112px;height:112px;border:2px solid #ffffff45;border-radius:50%;touch-action:none;background:#ffffff0b}#knob{position:absolute;left:36px;top:36px;width:36px;height:36px;background:#ffffff66;border-radius:50%;pointer-events:none}.panel{max-width:460px;margin:14px auto;padding:18px;background:#25332e;border:1px solid #47594e;border-radius:12px}#pause{position:absolute;right:6px;top:65px}small{color:#b7c5b9}#joy,#aimJoy{position:fixed;pointer-events:none;z-index:3;width:104px;height:104px;border:2px solid #ffffff60;border-radius:50%;background:#ffffff12;transform:translate(-50%,-50%);left:0;top:0;bottom:auto}#aimJoy{border-color:#e7bd7180}#knob,#aimKnob{position:absolute;left:32px;top:32px;width:36px;height:36px;border-radius:50%;background:#ffffff77;pointer-events:none}#aimKnob{background:#e7bd7199}#actions{z-index:5;bottom:12px;right:8px;gap:2px}#actions button{margin:3px}#dash{font-size:12px}#reload{font-size:12px}#loot{pointer-events:none;bottom:105px}#hud{z-index:2}#pause{z-index:5}#fire{touch-action:none;user-select:none}body{overscroll-behavior:none;user-select:none}#actions{display:flex;align-items:center;gap:6px;right:12px;bottom:16px;touch-action:none}#utility{display:flex;flex-direction:column;gap:5px}#utility button{margin:0;padding:10px 8px}#combat{position:relative;width:148px;height:148px;border:2px solid #e7bd71b0;border-radius:50%;background:#17221fb0;touch-action:none;display:grid;place-items:center;box-shadow:0 0 0 4px #0004}#combat .dir{position:absolute;color:#ffe2a3;font-size:17px;pointer-events:none;line-height:1}#combat .up{top:5px;left:calc(50% - 8px)}#combat .down{bottom:5px;left:calc(50% - 8px)}#combat .left{left:5px;top:calc(50% - 8px)}#combat .right{right:5px;top:calc(50% - 8px)}#actions #fire{position:relative;width:82px;height:82px;margin:0;background:#a92d22;border:3px solid #ffb48a;box-shadow:0 3px 12px #0009;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;padding:0;z-index:1}#fire span{font-size:25px;line-height:1.1}#fire.firing{background:#ff6737;box-shadow:0 0 18px #ff6737}#combat .aiming,#fire span{pointer-events:none}#actions #fire{pointer-events:auto;isolation:isolate}#fire:active{background:#ff6737}#loot{bottom:178px}@media(max-width:350px){#combat{width:128px;height:128px}#actions #fire{width:70px;height:70px}#actions{right:7px}}  #combat{width:auto;height:auto;border:0;background:none;box-shadow:none}#actions #fire{width:88px;height:88px}#loot{bottom:120px}
+#special{background:#75c5c7;color:#10282b;max-width:108px;font-size:11px}
+#hud #mission{display:block;max-width:calc(100vw - 56px);line-height:1.25}
+#hud #notice{max-width:calc(100vw - 68px);color:#f9de9f;font-weight:700}
+#hud #bossHud{font-size:12px;color:#ffae8a;font-weight:800;margin-top:4px}
+#pause{top:8px;right:5px}
+#actions{bottom:max(16px,env(safe-area-inset-bottom));right:12px}
+#joy.idle{opacity:.55}
+.rewardBox{margin:12px auto;max-width:400px;background:#25332e;padding:15px;border:1px solid #708d65;border-radius:10px;line-height:1.65}
+#summary{line-height:1.65}
+@media(max-width:400px){#utility button{padding:9px 6px}#actions #fire{width:78px;height:78px}}
+/* Operation centre — independent of the battle screen. */
+#menu{--accent:#d0ae73;--border:#3f4940;--lobby-art:none;inset:0;padding:0;text-align:left;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#354039 0%,#171e1a 55%,#101612 100%);display:flex;flex-direction:column;z-index:10;color:#f0f1e8;font-size:14px;user-select:none}
+#menu button{font:700 13px system-ui;color:#eeeee3;background:#28342d;border:1px solid #505d4a;border-radius:8px;margin:0;padding:12px;touch-action:manipulation}
+#menu button:disabled{opacity:.46;cursor:default}
+#menu button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.2)}
+#menu .lobby-header{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1200px;width:100%;margin:auto;padding: max(14px,env(safe-area-inset-top)) 18px 12px;flex-shrink:0}
+#menu .brand{font-size:25px;line-height:1;font-weight:1000;letter-spacing:3px;white-space:nowrap;color:#ebe3cf}
+#menu .brand small{display:block;font-size:9px;letter-spacing:1.7px;color:#95a397;margin-top:7px;font-weight:700}
+#menu .resource-bar{display:flex;gap:6px;align-items:center}
+#menu .resource{display:flex;align-items:center;gap:5px;background:#111a15b5;border:1px solid #424a3c;padding:7px 9px;border-radius:7px;min-width:58px}
+#menu .resource i{color:#e7bd78;font-style:normal;font-size:15px}
+#menu .resource b{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+#menu .resource small{display:block;font-size:8px;font-weight:700;color:#aeb5a6;letter-spacing:.5px}
+#menu .lobby-main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 18px 12px;width:100%;max-width:1200px;margin:0 auto;scrollbar-width:thin;scrollbar-color:#5b6655 transparent}
+#menu .hub-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);gap:14px;min-height:100%;align-items:stretch}
+#menu .hero{position:relative;overflow:hidden;border:1px solid #5c6555;border-radius:12px;background:radial-gradient(ellipse at center,#53604a,#1c271f 65%,#101811);min-height:380px;isolation:isolate}
+#menu .hero-art{position:absolute;inset:0;background-image:var(--lobby-art);background-position:center;background-size:cover;filter:blur(18px) brightness(.4);z-index:-2}
+#menu .hero-figure{position:absolute;inset:0;background-image:var(--lobby-art);background-size:auto 100%;background-position:center;background-repeat:no-repeat;z-index:-1}
+#menu .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0007 0%,transparent 24%,transparent 56%,#0a120ad9 100%);pointer-events:none}
+#menu .hero-top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:start;gap:8px}
+#menu .hero-status{font-size:11px;text-transform:uppercase;letter-spacing:1px;background:#101a13c9;border:1px solid #747d66;padding:7px 9px;border-radius:5px;color:#d8e4c8;font-weight:800}
+#menu .hero-bottom{position:absolute;bottom:14px;left:14px;right:14px;display:flex;align-items:end;justify-content:space-between;gap:8px}
+#menu .hero-bottom h2{margin:0 0 5px;font-size:24px;letter-spacing:.3px;color:#fff}
+#menu .muted{color:#aab6a4;font-size:12px;line-height:1.45}
+#menu .hero-bottom .muted{color:#dce1d1}
+#menu .hud-level{color:#e6c48d;font-weight:800;font-size:13px;margin-bottom:3px}
+#menu .hero-bottom button{background:#17251dcf;border-color:#9aab84;white-space:nowrap;font-size:12px}
+#menu .hub-side{display:flex;flex-direction:column;gap:12px;min-width:0;justify-content:center}
+#menu .lobby-card{border:1px solid var(--border);background:linear-gradient(150deg,#29352d,#18221c);border-radius:11px;padding:16px;min-width:0}
+#menu .eyebrow{font-size:10px;letter-spacing:1.3px;font-weight:850;color:#c9ad80;text-transform:uppercase}
+#menu .mission-title{font-size:24px;font-weight:900;margin:8px 0 4px;line-height:1.14}
+#menu .mission-body{color:#c9d1c1;margin:8px 0 14px;font-size:13px;line-height:1.5}
+#menu .track{height:7px;background:#101713;border-radius:4px;overflow:hidden}
+#menu .track i{display:block;background:linear-gradient(90deg,#7a976b,#c9b581);height:100%;border-radius:4px}
+#menu .tracklabel{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:11px;color:#c2cdbb}
+#menu .launch{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:16px;background:linear-gradient(110deg,#d7bb84,#bb9459);color:#192016;border:1px solid #ead3a4;border-radius:7px;font-size:17px;letter-spacing:.5px;padding:16px 14px;font-weight:1000;box-shadow:0 6px 18px #0004}
+#menu .smallstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#menu .smallstats>div{background:#152018;border:1px solid #40503e;border-radius:7px;padding:10px 6px;text-align:center}
+#menu .smallstats b{display:block;font-size:17px;color:#e6cda1;margin-bottom:3px}
+#menu .smallstats small{font-size:10px;color:#a8b5a2}
+#menu .lobby-nav{display:grid;grid-template-columns:repeat(4,1fr);max-width:1200px;width:100%;margin:0 auto;padding:10px 16px max(10px,env(safe-area-inset-bottom));gap:8px;flex-shrink:0;border-top:1px solid #475443;background:#101812f0}
+#menu .lobby-nav button{border:1px solid transparent;background:transparent;padding:8px 3px;color:#879785;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.2}
+#menu .lobby-nav button .navicon{font-size:20px;line-height:1.1}
+#menu .lobby-nav button.active{background:#2b382c;border-color:#57654f;color:#ead1a2}
+#menu .section-head{padding:13px 0 15px}
+#menu .section-head h2{font-size:26px;margin:0 0 5px;color:#eee7d7}
+#menu .upgrade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#menu .item-title{font-weight:900;font-size:17px;margin:4px 0 5px}
+#menu .item-desc{font-size:12px;color:#adb9a5;line-height:1.5;min-height:35px}
+#menu .item-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:12px 0}
+#menu .item-level{font-size:11px;color:#d8bf90;font-weight:800}
+#menu .buy{background:#c9ad78;color:#182017;border-color:#e1c697;width:100%;font-size:13px;min-height:44px}
+#menu .listhead{font-size:16px;font-weight:850;color:#eee7d7;margin:20px 0 9px}
+#menu .item-visual{display:flex;align-items:center;justify-content:center;height:68px;background:radial-gradient(ellipse,#465644,#18251b);border:1px solid #53634c;border-radius:7px;font-size:32px;color:#dfc28c}
+#menu .loadout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#menu .gun-card{padding:12px;display:flex;flex-direction:column;gap:7px}
+#menu .gun-card.selected{border-color:#a6bc85}
+#menu .gun-card .item-title{font-size:15px}
+#menu .gun-card .muted{min-height:33px}
+#menu .gun-card button{margin-top:auto;min-height:40px;font-size:11px;padding:9px 5px}
+#menu .gun-card .equipped{color:#cfe3ab;background:#263b28;border-color:#738f68;opacity:1}
+#menu .mission-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#menu .mission-tile{display:flex;align-items:center;gap:10px;min-height:87px;padding:11px}
+#menu .mission-tile .number{min-width:36px;height:36px;display:grid;place-items:center;border:1px solid #6d7861;border-radius:7px;color:#e4c99b;font-weight:900;background:#18251b}
+#menu .mission-tile.current{border-color:#bb9a62}
+#menu .mission-tile.locked{opacity:.57}
+#menu .mission-tile .mission-info{flex:1;min-width:0}
+#menu .mission-tile h3{margin:0 0 4px;font-size:14px}
+#menu .mission-tile .muted{font-size:11px}
+#menu .mission-tile button{font-size:11px;padding:10px 7px;white-space:nowrap}
+#menu .construction{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#menu .building-icon{font-size:32px;text-align:center;color:#d5ba85;padding:12px;background:#18251b;border:1px solid #465740;border-radius:8px}
+#menu .toast{position:absolute;z-index:20;bottom:86px;left:50%;transform:translateX(-50%);background:#d0ba8d;color:#162114;box-shadow:0 4px 20px #0009;padding:12px 17px;border-radius:8px;font-weight:800;white-space:normal;text-align:center;width:max-content;max-width:90%;pointer-events:none}
+@media(max-width:720px) and (orientation:portrait){
+ #menu .lobby-header{padding: max(13px,env(safe-area-inset-top)) 12px 11px;gap:5px}
+ #menu .brand{font-size:19px;letter-spacing:1.8px}
+ #menu .brand small{font-size:8px;letter-spacing:.7px}
+ #menu .resource-bar{gap:4px}
+ #menu .resource{padding:6px 5px;gap:3px;min-width:43px}
+ #menu .resource i{font-size:12px}
+ #menu .resource b{font-size:12px}
+ #menu .resource small{font-size:7px;letter-spacing:0}
+ #menu .lobby-main{padding:0 12px 10px}
+ #menu .hub-grid{display:flex;flex-direction:column;gap:9px;min-height:0}
+ #menu .hero{min-height:270px;height:clamp(270px,44dvh,450px)}
+ #menu .hero-top{top:10px;left:10px;right:10px}
+ #menu .hero-bottom{bottom:11px;left:12px;right:12px}
+ #menu .hero-bottom h2{font-size:21px}
+ #menu .hero-bottom .muted{font-size:11px}
+ #menu .hub-side{gap:9px}
+ #menu .lobby-card{padding:12px}
+ #menu .mission-title{font-size:20px;margin:5px 0 3px}
+ #menu .mission-body{margin:5px 0 10px;font-size:12px}
+ #menu .launch{margin-top:10px;padding:12px 13px;font-size:16px}
+ #menu .smallstats>div{padding:7px 4px}
+ #menu .smallstats b{font-size:15px}
+ #menu .lobby-nav{padding:7px 10px max(8px,env(safe-area-inset-bottom));gap:5px}
+ #menu .upgrade-grid{gap:8px}
+ #menu .loadout-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #menu .mission-list{grid-template-columns:1fr}
+ #menu .construction{grid-template-columns:1fr}
+ #menu .construction .lobby-card{display:grid;grid-template-columns:61px 1fr;column-gap:12px}
+ #menu .construction .building-icon{grid-row:1/4;display:grid;place-items:center}
+ #menu .construction .item-row,#menu .construction .buy{grid-column:2}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #menu .lobby-header{padding:8px 14px}
+ #menu .brand{font-size:19px}
+ #menu .hero{min-height:240px}
+ #menu .lobby-main{padding:0 12px 8px}
+ #menu .hub-grid{grid-template-columns:1fr 1fr;gap:10px}
+ #menu .lobby-card{padding:10px}
+ #menu .hub-side{gap:8px}
+ #menu .lobby-nav{padding:4px 12px}
+ #menu .lobby-nav button{flex-direction:row;justify-content:center;padding:7px}
+ #menu .mission-title{font-size:18px}
+}
+@media(max-width:350px){#menu .brand{font-size:17px;letter-spacing:1px}#menu .resource{min-width:38px;padding:5px 3px}#menu .hero-bottom h2{font-size:18px}#menu .hero-bottom button{padding:8px;font-size:10px}}
+
+/* The primary screen is now an expandable settlement, not a character poster. */
+#menu .hub-grid{grid-template-columns:minmax(0,1.3fr) minmax(300px,.8fr);align-items:start}
+#menu .base-stage{position:relative;width:100%;max-width:650px;justify-self:center;margin:0;overflow:hidden;border-radius:12px;border:1px solid #6f775e;box-shadow:0 8px 30px #0006;background:#405340}
+#menu #baseMap{width:100%;height:auto;display:block;aspect-ratio:1;touch-action:manipulation}
+#menu .base-caption{position:absolute;top:12px;left:12px;background:#15251bdf;border:1px solid #65755d;padding:9px 12px;border-radius:6px;pointer-events:none}
+#menu .base-caption strong{display:block;color:#eaddbc;font-weight:900;letter-spacing:1.2px;font-size:13px}
+#menu .base-caption small{color:#bcc8b0;display:block;font-size:10px;margin-top:3px}
+#menu .build-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+#menu .build-tabs button{padding:7px 4px;font-size:10px;min-height:35px}
+#menu .build-tabs button.selected{background:#b79b65;color:#182119;border-color:#dec08a}
+#menu .build-header{display:flex;justify-content:space-between;gap:5px;align-items:center;color:#d6c7a0;font-size:11px}
+#menu .build-panel .launch{font-size:13px;padding:12px 10px}
+#menu .siege-launch{width:100%;margin-top:8px;background:#47372d;color:#f5dbb5;border-color:#8e7457;font-weight:900}
+#menu .mission-compact .mission-title{font-size:18px}
+#menu .mission-compact .mission-body{margin:5px 0}
+#menu .mission-compact .launch{font-size:15px;margin-top:10px;padding:12px 14px}
+#menu .hub-side{justify-content:flex-start}
+#menu .lobby-main{padding-top:2px}
+@media(max-width:720px) and (orientation:portrait){
+ #menu .base-stage{max-width:100%;flex-shrink:0}
+ #menu .base-caption{top:8px;left:8px;padding:6px 8px}
+ #menu .base-caption strong{font-size:11px}
+ #menu .base-caption small{font-size:9px}
+ #menu .hub-side{gap:8px}
+ #menu .build-tabs{gap:4px;margin-top:5px}
+ #menu .build-tabs button{font-size:10px;padding:6px 2px}
+ #menu .build-panel .mission-title{font-size:19px}
+ #menu .build-panel .mission-body{margin:4px 0 7px}
+}
+#actions{gap:5px;align-items:end}
+#combat{width:174px;height:174px;position:relative;display:block;background:none;border:0;box-shadow:none}
+#actions #fire{position:absolute;left:48px;top:55px;width:78px;height:78px;margin:0}
+#combat .powerbtn{position:absolute;margin:0;width:49px;height:42px;padding:3px 1px;background:#1b2d2cdd;color:#eef5e3;border:1.5px solid var(--skill-color,#a3c5ad);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:9px;line-height:1.2;box-shadow:0 3px 8px #0007;touch-action:manipulation}
+#combat .powerbtn b{color:var(--skill-color,#b2e6c7);font-size:15px;line-height:1.05}
+#combat .powerbtn span{font-size:9px;font-weight:800;white-space:nowrap}
+#combat .powerbtn:disabled{opacity:.43}
+#power-freeze{left:5px;top:4px}#power-shock{left:62px;top:0}#power-saw{right:4px;top:4px}#power-shield{left:0;top:60px}#power-plasma{right:0;top:60px}#power-vortex{left:62px;bottom:0}
+#utility button{min-width:49px}
+#loot{bottom:194px}
+@media(max-width:360px){#combat{width:160px;height:163px}#actions #fire{left:44px;top:53px;width:72px;height:72px}#combat .powerbtn{width:44px;height:39px}#power-shock,#power-vortex{left:58px}#utility button{min-width:43px;font-size:10px}}
+
+</style><canvas id="c"></canvas><div id="hud" class="hide"><b id="mission"></b><div id="stats"></div><div id="hp"><i></i></div><div id="weapon"></div><div id="notice"></div><div id="bossHud"></div></div><button id="pause" class="hide">Ⅱ</button><div id="joy" class="hide"><div id="knob"></div></div><div id="aimJoy" class="hide"><div id="aimKnob"></div></div><div id="actions" class="hide"><div id="utility"><button id="dash">KAÇIŞ</button><button id="reload">DOLDUR</button></div><div id="combat" aria-label="Ateş kontrolü"><button id="fire" aria-label="Ateş et"><span>⊕</span>ATEŞ</button><button id="power-freeze" class="powerbtn" style="--skill-color:#a1dfff" aria-label="Dondurma" title="Dondurma"><b>❄</b><span>Don 0</span></button><button id="power-shock" class="powerbtn" style="--skill-color:#a1e7fd" aria-label="Elektrik şoku" title="Elektrik şoku"><b>ϟ</b><span>Şok 0</span></button><button id="power-saw" class="powerbtn" style="--skill-color:#efd5ad" aria-label="Testere" title="Testere"><b>⚙</b><span>Testere 0</span></button><button id="power-shield" class="powerbtn" style="--skill-color:#a2e6b8" aria-label="Kalkan" title="Kalkan"><b>⬡</b><span>Kalkan 0</span></button><button id="power-plasma" class="powerbtn" style="--skill-color:#ffce81" aria-label="Plazma" title="Plazma"><b>✦</b><span>Plazma 0</span></button><button id="power-vortex" class="powerbtn" style="--skill-color:#e1b6ff" aria-label="Girdap" title="Girdap"><b>◉</b><span>Girdap 0</span></button></div></div><div id="loot" class="hide"></div><div id="menu" class="page">
+  <header class="lobby-header">
+    <div class="brand">TAHLİYE<small>HAYATTA KALMA ÜSSÜ</small></div>
+    <div class="resource-bar" id="resourceBar"></div>
+  </header>
+  <main id="lobbyMain" class="lobby-main"></main>
+  <nav class="lobby-nav" id="lobbyNav" aria-label="Oyun menüsü">
+    <button data-tab="hub"><span class="navicon">⌂</span>Üs</button>
+    <button data-tab="character"><span class="navicon">♟</span>Karakter</button>
+    <button data-tab="missions"><span class="navicon">◎</span>Görevler</button>
+    <button data-tab="base"><span class="navicon">▤</span>Tesisler</button>
+  </nav>
+  <div id="lobbyToast" class="toast hide" role="status"></div>
+</div>
+<div id="overlay" class="page hide"></div><script>
+'use strict';const $=x=>document.getElementById(x),c=$('c'),g=c.getContext('2d');let W,H;function resize(){W=c.width=innerWidth;H=c.height=innerHeight}resize();addEventListener('resize',resize);const N=3600,rand=(a,b)=>a+Math.random()*(b-a),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const guns=[['Tabanca','Yaygın',22,.36,14,1,'#aab4bb'],['Akrep','Nadir',32,.18,25,1,'#65c8ff'],['Kasırga','Nadir',28,.58,8,5,'#65c8ff'],['Muhafız','Destansı',55,.16,32,1,'#bd91ff'],['Titan','Destansı',82,.13,50,1,'#bd91ff'],['Nova','Efsanevi',155,.16,40,1,'#ffca58'],['Kıyamet','Efsanevi',210,.22,60,3,'#ffca58']];const missions=[['Sokakları temizle','kill',25],['Ormanda hayatta kal','time',75],['Laboratuvardan mühimmat topla','ammo',3],['Terk edilmiş hastaneye ulaş','reach',1],['Buz devi avı','boss',1],['Çöl deposuna ulaş','reach',1],['Kurtarma noktasını savun','defend',85],['Madenin çıkışına ulaş','reach',1],['Volkan sürüsünü temizle','kill',65],['Son tahliye: iki mutant','boss',2]];
+const zones=[
+ {name:'Terk edilmiş mahalle',ground:'#3a4538',road:'#343b3b',kind:'street',power:'Plazma',desc:'Yakındaki sürüye alan hasarı',color:'#f6c578'},
+ {name:'Karanlık orman',ground:'#243b2e',road:'#455040',kind:'forest',power:'Dondur',desc:'Yakındaki düşmanları 5 saniye dondurur',color:'#91d8ff'},
+ {name:'Karantina laboratuvarı',ground:'#38474b',road:'#273439',kind:'lab',power:'Elektrik',desc:'Yakındaki düşmanlara şok ve sersemletme',color:'#92e8ff'},
+ {name:'Yıkılmış şehir',ground:'#504b44',road:'#34383d',kind:'city',power:'Kalkan',desc:'7 saniye hasar bağışıklığı',color:'#8ce7b2'},
+ {name:'Buz bölgesi',ground:'#7995a3',road:'#506f80',kind:'ice',power:'Plazma',desc:'Alan hasarı',color:'#ffd287'},
+ {name:'Çöl üssü',ground:'#9a8159',road:'#79664a',kind:'desert',power:'Girdap',desc:'Düşmanları geri iter ve hasar verir',color:'#f4e2b6'},
+ {name:'Kurtarma limanı',ground:'#3b5558',road:'#465456',kind:'dock',power:'Kalkan',desc:'7 saniye hasar bağışıklığı',color:'#8ce7b2'},
+ {name:'Yeraltı madeni',ground:'#403942',road:'#28252f',kind:'mine',power:'Elektrik',desc:'Alan şoku',color:'#c5a7ff'},
+ {name:'Lav vadisi',ground:'#54342f',road:'#342c2c',kind:'lava',power:'Dondur',desc:'Sürüleri 5 saniye durdurur',color:'#91d8ff'},
+ {name:'Son karantina hattı',ground:'#2b3b37',road:'#292f31',kind:'final',power:'Plazma',desc:'Geniş alan hasarı',color:'#ffe0a0'}
+];
+let ability=1,defended=0,zoneProps=[],rings=[],target=null,hitProjectiles=[],specialCd=0,bossSpawned=0;
+let save={stage:0,coins:0,power:0,armor:0,materials:0,kits:0,ownedGuns:[0],selectedGun:0,buildings:{depot:0,workshop:0,wall:0}};try{Object.assign(save,JSON.parse(localStorage.getItem('zombi4'))||{})}catch{};save.stage=cl(Math.floor(Number(save.stage)||0),0,10);
+for(const key of ['coins','materials','kits'])save[key]=Math.max(0,Math.floor(Number(save[key])||0));
+for(const key of ['power','armor'])save[key]=cl(Math.floor(Number(save[key])||0),0,10);
+save.ownedGuns=[...new Set([0,...(Array.isArray(save.ownedGuns)?save.ownedGuns.filter(i=>Number.isInteger(i)&&i>=0&&i<guns.length):[])])];
+save.selectedGun=save.ownedGuns.includes(save.selectedGun)?save.selectedGun:0;
+save.buildings={depot:0,workshop:0,wall:0,...(save.buildings||{})};
+for(const [key,max] of [['depot',3],['workshop',2],['wall',3]])save.buildings[key]=cl(Math.floor(Number(save.buildings[key])||0),0,max);
+save.base={house:0,fence:0,towers:[0,0,0,0],defenses:0,...(save.base||{})};
+save.base.house=cl(Math.floor(Number(save.base.house)||0),0,3);
+save.base.fence=cl(Math.floor(Number(save.base.fence)||0),0,3);
+save.base.towers=Array.from({length:4},(_,i)=>cl(Math.floor(Number(save.base.towers?.[i])||0),0,3));
+save.base.defenses=Math.max(0,Math.floor(Number(save.base.defenses)||0));
+function persist(){try{localStorage.setItem('zombi4',JSON.stringify(save))}catch{}}let state='menu',p,es=[],bs=[],ds=[],fx=[],trees=[],cars=[],t=0,kills=0,boxes=0,bossKills=0,stage=0,spawn=0,bossNext=60,camX=0,camY=0,goal,exit,ready=false,notice='',nt=0,near=null,shooting=false,keys={},joy={x:0,y:0},aimId=null,joyId=null,last=0;let audio;function sound(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(150,audio.currentTime);o.frequency.exponentialRampToValueAtTime(42,audio.currentTime+.08);v.gain.setValueAtTime(.08,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch{}}function resetInput(){mousePos=null;shooting=false;tapShot=false;ringId=null;$('fire').classList.remove('firing');keys={};joy={x:0,y:0};joyId=aimId=null;fireId=null;for(let id of ['joy','aimJoy'])$(id).classList.add('hide');$('knob').style.transform='none';$('aimKnob').style.transform='none'}function showIdleJoy(){if(state==='play'&&matchMedia('(pointer: coarse)').matches){place('joy',{x:78,y:H-78});$('joy').classList.add('idle')}}function screen(s){state=s;resetInput();if(s==='play')showIdleJoy();for(let id of ['hud','actions','pause'])$(id).classList.toggle('hide',s!=='play');$('menu').classList.toggle('hide',s!=='menu');$('overlay').classList.toggle('hide',!['pause','shop','win','lose'].includes(s));$('loot').classList.add('hide')}
+// Only the operation centre and optional purchased upgrades change here.
+const gunUnlocks=[0,1,2,3,5,7,9];
+const gunPrices=[0,180,300,500,750,1100,1600];
+const buildings=[
+ {key:'depot',name:'Cephanelik',icon:'▤',desc:'Göreve her seviyede 25 ek mermiyle başla.',cost:4,max:3},
+ {key:'workshop',name:'Atölye',icon:'⚒',desc:'Her seviyesi başlangıçta rastgele bir özel güç daha verir.',cost:7,max:2},
+ {key:'wall',name:'Koruma hattı',icon:'▥',desc:'Her seviyesi alınan hasarı %5 daha azaltır.',cost:5,max:3}
+];
+let lobbyTab='hub',lobbyToastTimer=0;
+function ownedGun(i){return save.ownedGuns.includes(i)}
+function equippedGun(){return ownedGun(save.selectedGun)&&guns[save.selectedGun]?save.selectedGun:0}
+function operatorLevel(){return 1+save.stage+save.power+save.armor+save.buildings.depot+save.buildings.workshop+save.buildings.wall}
+function showLobbyToast(message){let node=$('lobbyToast');node.textContent=message;node.classList.remove('hide');clearTimeout(lobbyToastTimer);lobbyToastTimer=setTimeout(()=>node.classList.add('hide'),2200)}
+function resourceMarkup(){return [['◈',save.coins,'JETON'],['▦',save.materials,'MALZEME'],['✦',save.kits,'EKİPMAN']].map(([symbol,v,label])=>'<div class="resource"><i>'+symbol+'</i><div><b>'+v+'</b><small>'+label+'</small></div></div>').join('')}
+function missionDetails(n){const m=missions[n];return m[0]+(m[1]==='kill'?' · '+m[2]+' yaratık':m[1]==='time'||m[1]==='defend'?' · '+m[2]+' saniye':m[1]==='ammo'?' · '+m[2]+' mühimmat kutusu':m[1]==='boss'?' · '+m[2]+' dev mutant':'')}
+/* Persistent terrain slots. Buildings are drawn in the same 2D world in siege mode. */
+const plotDefs=[
+ {key:'house',name:'Barınak',x:400,y:345,r:82,max:3,cost:[0,8,16],desc:['İlk barınağını ücretsiz inşa et.','Daha sağlam barınak ve daha fazla üs canı.','Güçlendirilmiş ana bina.']},
+ {key:'fence',name:'Çevre çiti',x:400,y:625,r:43,max:3,cost:[3,7,13],desc:['Arazinin çevresini kapat.','Daha güçlü çit: yaratıklar daha fazla yavaşlar.','En ağır çevre savunması.']},
+ ...[[203,200],[597,200],[203,580],[597,580]].map(([x,y],i)=>({key:'tower'+i,name:'Savunma '+(i+1),x,y,r:50,max:3,cost:[5,9,16],desc:['Çevredeki yaratıklara otomatik ateş eden savunma kulesi.','Daha hızlı ve güçlü savunma.','Ağır savunma kulesi.']}))
+];
+let selectedPlot='house';
+function plotLevel(key){return key==='house'?save.base.house:key==='fence'?save.base.fence:save.base.towers[Number(key.slice(5))]||0}
+function plotRequirement(key){if(key==='house')return '';if(!save.base.house)return 'Önce barınak inşa et.';if(key.startsWith('tower')&&!save.base.fence)return 'Önce çevre çitini kur.';return ''}
+function buildPlot(key){
+ const d=plotDefs.find(v=>v.key===key);if(!d)return;let lv=plotLevel(key),req=plotRequirement(key);
+ if(req||lv>=d.max||save.materials<d.cost[lv])return;
+ save.materials-=d.cost[lv];if(key==='house')save.base.house++;else if(key==='fence')save.base.fence++;else save.base.towers[Number(key.slice(5))]++;
+ persist();selectedPlot=key;renderLobby();showLobbyToast(d.name+' '+(lv===0?'inşa edildi':'geliştirildi'));
+}
+function selectPlot(key){if(!plotDefs.some(d=>d.key===key))return;selectedPlot=key;renderLobby()}
+function basePanelMarkup(){let d=plotDefs.find(v=>v.key===selectedPlot)||plotDefs[0],lv=plotLevel(d.key),req=plotRequirement(d.key),max=lv>=d.max,cost=d.cost[lv]||0,insufficient=save.materials<cost;
+ return `<section class="lobby-card build-panel"><div class="build-header"><span class="eyebrow">Seçili alan</span><b>Seviye ${lv}/${d.max}</b></div><div class="mission-title">${d.name}</div><div class="mission-body">${req||d.desc[Math.min(lv,d.desc.length-1)]}</div><div class="track"><i style="width:${lv/d.max*100}%"></i></div><button class="launch" data-plot-build="${d.key}" ${req||max||insufficient?'disabled':''}>${max?'TAMAMLANDI':req?'KİLİTLİ':(lv===0?'İNŞA ET':'GELİŞTİR')+' · '+(cost===0?'ÜCRETSİZ':cost+' malzeme')}<span>›</span></button>${insufficient&&!req&&!max?'<div class="muted" style="margin-top:8px">Görevlerden malzeme topla.</div>':''}</section>`;
+}
+function paintBaseMap(ctx,interactive=false){
+ const R=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}, E=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}, L=(x,y,xx,yy,c,w=2)=>{ctx.beginPath();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.moveTo(x,y);ctx.lineTo(xx,yy);ctx.stroke()}, P=(pts,c)=>{ctx.beginPath();ctx.fillStyle=c;pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()};
+ let rseed=2337;const rr=()=>{rseed=(Math.imul(1664525,rseed)+1013904223)>>>0;return rseed/4294967296};
+ // Rough grass, a worn track and an open clearing.
+ R(0,0,800,800,'#4a513d');let gr=ctx.createRadialGradient(400,390,30,400,390,560);gr.addColorStop(0,'#77745a');gr.addColorStop(.58,'#555d45');gr.addColorStop(1,'#283c30');R(0,0,800,800,gr);
+ E(415,396,252,240,'#80775955');E(400,406,228,220,'#8d80613a');
+ for(let i=0;i<2000;i++){let x=rr()*800,y=rr()*800,col=['#b1a17a25','#203b292b','#c4bc8130','#344c3540'][i%4];R(x,y,1+rr()*5,1+rr()*3,col)}
+ ctx.strokeStyle='#8a795d';ctx.lineWidth=58;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(401,800);ctx.bezierCurveTo(395,700,418,624,398,530);ctx.lineTo(400,450);ctx.stroke();ctx.strokeStyle='#a19373';ctx.lineWidth=40;ctx.stroke();ctx.lineCap='butt';
+ for(let i=0;i<49;i++){let x=rr()*800,y=rr()*800;if(x>137&&x<663&&y>143&&y<665||x>345&&x<450&&y>660)continue;let rad=16+rr()*25;E(x+9,y+12,rad*1.08,rad*.63,'#15271d70');E(x,y,rad,rad*.85,'#253c2d');E(x-5,y-6,rad*.77,rad*.66,'#40583a');E(x-8,y-10,rad*.42,rad*.38,'#65724a')}
+ for(let i=0;i<30;i++){let x=rr()*800,y=rr()*800;if(Math.abs(x-400)<220&&Math.abs(y-390)<232)continue;E(x+3,y+4,8,5,'#18271d66');E(x,y,8,5,'#777967');E(x-2,y-2,4,2,'#9b9980')}
+ // Fence with a path at the gate.
+ const f=save.base.fence;
+ if(f){
+  const color=f===1?'#8b7651':f===2?'#9c9d84':'#a7b4aa',shadow='#1b2923';
+  for(let [x,y,xx,yy] of [[203,200,597,200],[203,200,203,580],[597,200,597,580],[203,580,367,580],[433,580,597,580]]){
+   L(x+4,y+8,xx+4,yy+8,'#14231c88',12+f*2);L(x,y,xx,yy,shadow,8+f*2);L(x,y-4,xx,yy-4,color,4+f);
+   let len=Math.hypot(xx-x,yy-y),n=Math.ceil(len/32);for(let k=0;k<=n;k++){let a=x+(xx-x)*k/n,b=y+(yy-y)*k/n;R(a-3,b-14,7,17,shadow);R(a-2,b-14,4,14,color);R(a-2,b-15,4,2,'#ded2ac')}
+  }
+  R(362,562,8,19,'#b2a27b');R(430,562,8,19,'#b2a27b');L(367,577,433,577,'#544f3c',3)
+ }else if(interactive){ctx.save();ctx.setLineDash([9,10]);ctx.strokeStyle='#d1c88a55';ctx.lineWidth=2;ctx.strokeRect(203,200,394,380);ctx.restore()}
+ // The shelter gains a bigger roof, reinforced walls and a second extension with each level.
+ function house(x,y,lv){
+  let w=lv===1?126:lv===2?150:178,h=lv===1?100:lv===2?112:128;
+  E(x+19,y+31,w*.65,h*.56,'#16241b9c');R(x-w/2,y-h/2+21,w,h,'#5b5a4e');
+  R(x-w/2+3,y+h/2-14,w-6,34,lv===1?'#947d5a':'#8c9383');
+  for(let i=0;i<5;i++)L(x-w/2+3,y+h/2-12+i*6,x+w/2-3,y+h/2-12+i*6,'#3d463b88',1);
+  P([[x-w/2-9,y-h/2+13],[x,y-h/2-19],[x+w/2+9,y-h/2+13],[x+w/2+9,y+h/2-15],[x,y+h/2-2],[x-w/2-9,y+h/2-15]],lv===1?'#7c6047':'#58675f');
+  P([[x-w/2-9,y-h/2+13],[x,y-h/2-19],[x,y+h/2-2],[x-w/2-9,y+h/2-15]],lv===1?'#a4865c':'#839284');
+  L(x,y-h/2-19,x,y+h/2-2,'#353f34',4);for(let k=1;k<7;k++){let h0=(h-5)*k/7;L(x-w/2-8,y-h/2+14+h0,x,y-h/2-17+h0,'#3b433b55',1.5);L(x,y-h/2-17+h0,x+w/2+8,y-h/2+14+h0,'#c2c5ae44',1.5)}
+  R(x-11,y+h/2-11,22,31,'#202b23');R(x-8,y+h/2-8,16,28,'#6e5840');R(x+5,y+h/2+4,3,4,'#d8bc6f');
+  for(let a of [-1,1]){R(x+a*(w/2-23)-10,y+h/2-7,20,16,'#2b372c');R(x+a*(w/2-23)-7,y+h/2-4,14,10,'#d2bc75');L(x+a*(w/2-23),y+h/2-4,x+a*(w/2-23),y+h/2+6,'#665e40',2)}
+  if(lv>=2){R(x-w/2-7,y-9,15,38,'#3a4942');R(x+w/2-8,y-9,15,38,'#3b4941')}
+  if(lv>=3){R(x-34,y-h/2-9,21,24,'#333e38');R(x-37,y-h/2-12,27,8,'#a0aa95');L(x+45,y-h/2+5,x+45,y-h/2-39,'#28392f',4);L(x+33,y-h/2-34,x+57,y-h/2-34,'#b6c0a8',3)}
+ }
+ if(save.base.house)house(400,345,save.base.house);
+ function boxBuilding(x,y,lv,kind){E(x+8,y+12,38,25,'#14261e66');R(x-34,y-25,68,48,'#323e32');R(x-32,y-27,64,39,kind==='depot'?'#88775a':'#5a7468');for(let j=-24;j<30;j+=12)L(x+j,y-26,x+j,y+10,'#273b31',2);R(x-10,y+11,20,13,'#242f29');R(x-8,y+14,16,10,'#93896c');if(lv>1)R(x+20,y-33,10,17,'#a2a38d');}
+ if(save.buildings.depot)boxBuilding(310,495,save.buildings.depot,'depot');
+ if(save.buildings.workshop)boxBuilding(490,495,save.buildings.workshop,'workshop');
+ for(let i=0;i<4;i++){
+  const d=plotDefs[i+2],lv=save.base.towers[i];if(!lv)continue;
+  let x=d.x,y=d.y;E(x+6,y+10,42,32,'#12251b80');E(x,y,35,35,'#323c32');E(x,y-2,29,29,lv===1?'#75806a':'#879388');E(x,y-2,23,23,'#4b5548');for(let j=0;j<4;j++){let a=j*Math.PI/2;E(x+Math.cos(a)*26,y+Math.sin(a)*26,3,3,'#c5c3a2')}
+  let angle=[-2.3,-.8,2.3,.8][i];if(!interactive&&siegeTowers[i])angle=siegeTowers[i].a;ctx.save();ctx.translate(x,y-3);ctx.rotate(angle);R(-12,-12,26,24,'#293a32');R(-8,-9,24,18,'#8e967e');
+  for(let j=0;j<(lv>=3?2:1);j++){let yy=lv>=3?(j?5:-6):-3;R(9,yy-4,33+lv*5,8,'#26342d');R(21,yy-2,25+lv*4,4,'#b0b6a0')}ctx.restore();
+ }
+ // Empty pads, visible upgrades and selection in the base screen only.
+ if(interactive){for(const d of plotDefs){let lv=plotLevel(d.key),locked=!!plotRequirement(d.key),x=d.x,y=d.y;
+  if(!lv&&d.key!=='fence'){ctx.save();ctx.setLineDash([6,6]);ctx.strokeStyle=locked?'#c1b99a65':'#f1d39c';ctx.lineWidth=2;ctx.strokeRect(x-d.r*.72,y-d.r*.58,d.r*1.44,d.r*1.16);ctx.restore();E(x,y,19,19,'#1a3028c4');ctx.fillStyle=locked?'#c0c0a0':'#ffe1a1';ctx.font='bold 29px sans-serif';ctx.textAlign='center';ctx.fillText(locked?'·':'+',x,y+10)}
+  let isSelected=selectedPlot===d.key;if(isSelected){ctx.strokeStyle='#f5d38e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,d.r+1,0,Math.PI*2);ctx.stroke()}
+  let text=d.key==='house'?'BARINAK':d.key==='fence'?'ÇİT':('SAVUNMA '+(Number(d.key.slice(5))+1));
+  ctx.font='bold 17px sans-serif';ctx.textAlign='center';let ty=d.key==='fence'?y+40:y+d.r*.85+17;R(x-ctx.measureText(text).width/2-10,ty-20,ctx.measureText(text).width+20,28,isSelected?'#bd9e66':'#1b2a22e5');ctx.fillStyle=isSelected?'#18251b':'#e1e2c6';ctx.fillText(text,x,ty);
+  if(lv){ctx.font='bold 13px sans-serif';ctx.fillStyle='#f3d591';ctx.fillText('SV. '+lv,x,y-d.r-7)}
+ }}
+}
+function drawBaseSelector(){
+ let el=$('baseMap');if(!el)return;let ctx=el.getContext('2d');ctx.clearRect(0,0,800,800);paintBaseMap(ctx,true);
+ el.onclick=e=>{let r=el.getBoundingClientRect(),x=(e.clientX-r.left)*800/r.width,y=(e.clientY-r.top)*800/r.height;let d=plotDefs.map(p=>({p,dist:Math.hypot(x-p.x,y-p.y)})).sort((a,b)=>a.dist-b.dist)[0];if(d&&d.dist<d.p.r+40)selectPlot(d.p.key)};
+}
+
+function hubMarkup(){
+ let n=Math.min(9,save.stage),built=save.base.towers.filter(v=>v>0).length;
+ return `<div class="hub-grid">
+  <section class="base-stage"><canvas id="baseMap" width="800" height="800" aria-label="İnşa arazisi; yapı alanlarına dokun"></canvas><div class="base-caption"><strong>HAYATTA KALMA ÜSSÜ</strong><small>Barınak SV. ${save.base.house} • Savunma ${built}/4</small></div></section>
+  <div class="hub-side">
+   ${basePanelMarkup()}
+   <section class="lobby-card mission-compact"><div class="eyebrow">Bölüm ${n+1}/10</div><div class="mission-title">${zones[n].name}</div><button class="launch" data-start="${n}" ${save.base.house?'':'disabled'}>GÖREVE BAŞLA<span>›</span></button><button class="siege-launch" data-siege="1" ${save.base.house?'':'disabled'}>ÜSSÜ SAVUN · ${25+5*Math.min(8,save.base.defenses)} yaratık</button></section>
+   <div class="build-tabs">${plotDefs.map(d=>'<button data-plot="'+d.key+'" class="'+(selectedPlot===d.key?'selected':'')+'">'+d.name+' '+plotLevel(d.key)+'</button>').join('')}</div>
+  </div>
+ </div>`;
+}
+function upgradesMarkup(){
+ return [['power','Atış gücü','Her seviye +%10 hasar.','⊕',10],['armor','Zırh','Her seviye %5 hasar azaltma.','▣',5]].map(([key,name,desc,symbol,unit])=>{
+  let lv=save[key],cost=150*(lv+1);
+  return `<section class="lobby-card"><div class="item-visual">${symbol}</div><div class="item-title">${name}</div><div class="item-desc">${desc}</div><div class="item-row"><span class="item-level">SV. ${lv}/10</span><b>+${lv*unit}%</b></div><div class="track"><i style="width:${lv*10}%"></i></div><div style="height:11px"></div><button class="buy" data-upgrade="${key}" ${lv>=10||save.coins<cost?'disabled':''}>${lv>=10?'En yüksek seviye':cost+' jeton · Geliştir'}</button></section>`
+ }).join('');
+}
+function equipmentMarkup(){
+ return guns.map((a,i)=>{
+  let owned=ownedGun(i),chosen=equippedGun()===i,locked=save.stage<gunUnlocks[i],price=gunPrices[i];
+  return `<section class="lobby-card gun-card ${chosen?'selected':''}"><div class="item-visual" style="color:${a[6]}">⊕</div><div class="item-title">${a[0]}</div><div class="muted" style="color:${a[6]}">${a[1]}<br>Hasar ${a[2]*a[5]} · Şarjör ${a[4]}</div><button data-gun="${i}" class="${chosen?'equipped':owned?'':'buy'}" ${chosen||(!owned&&(locked||save.coins<price))?'disabled':''}>${chosen?'✓ Kuşanıldı':owned?'Kuşan':locked?'Bölüm '+(gunUnlocks[i]+1)+' gerekli':price+' jeton · Aç'}</button></section>`;
+ }).join('');
+}
+function characterMarkup(){return `<div class="section-head"><h2>Karakter</h2><div class="muted">Kalıcı geliştirmeler ve başlangıç ekipmanın.</div></div><div class="upgrade-grid">${upgradesMarkup()}</div><div class="listhead">Başlangıç silahı</div><div class="loadout-grid">${equipmentMarkup()}</div>`}
+function missionsMarkup(){
+ return `<div class="section-head"><h2>Operasyon haritası</h2><div class="muted">Açılan bölgeleri tekrar oynayabilir, malzeme ve jeton toplayabilirsin.</div></div><div class="mission-list">${zones.map((z,i)=>{
+  let open=i<=save.stage,complete=i<save.stage,current=i===save.stage;
+  return `<section class="lobby-card mission-tile ${current?'current':open?'':'locked'}"><div class="number" style="border-color:${z.color}">${String(i+1).padStart(2,'0')}</div><div class="mission-info"><h3>${z.name}</h3><div class="muted">${missionDetails(i)}</div><div class="muted">${complete?'✓ Tamamlandı':open?'Görev hazır':'Kilitli'}</div></div>${open?'<button data-start="'+i+'">'+(complete?'Tekrar':'Başla')+' ›</button>':'<span aria-label="Kilitli">🔒</span>'}</section>`
+ }).join('')}</div>`;
+}
+function baseMarkup(){
+ return `<div class="section-head"><h2>Sığınak</h2><div class="muted">Seferlerden topladığın malzemelerle kalıcı tesislerini geliştir.</div></div><section class="lobby-card"><div class="item-row" style="margin:0"><div><div class="eyebrow">İnşa stoğu</div><div class="mission-title">${save.materials} malzeme</div></div><div style="font-size:35px;color:#cdb17d">▦</div></div></section><div class="listhead">Tesisler</div><div class="construction">${buildings.map(b=>{
+  let lv=save.buildings[b.key],cost=b.cost*(lv+1);
+  return `<section class="lobby-card"><div class="building-icon">${b.icon}</div><div class="item-title">${b.name}</div><div class="item-desc">${b.desc}</div><div class="item-row"><span class="item-level">SV. ${lv}/${b.max}</span><b>${lv===0?'Kurulmadı':'Aktif'}</b></div><button class="buy" data-build="${b.key}" ${lv>=b.max||save.materials<cost?'disabled':''}>${lv>=b.max?'Tamamlandı':cost+' malzeme · '+(lv===0?'İnşa et':'Geliştir')}</button></section>`
+ }).join('')}</div>`;
+}
+function renderLobby(tab=lobbyTab){
+ const changed=tab!==lobbyTab;lobbyTab=tab;
+ $('resourceBar').innerHTML=resourceMarkup();
+ $('lobbyMain').innerHTML=tab==='character'?characterMarkup():tab==='missions'?missionsMarkup():tab==='base'?baseMarkup():hubMarkup();
+ for(const btn of $('lobbyNav').querySelectorAll('button')){let active=btn.dataset.tab===tab;btn.classList.toggle('active',active);btn.setAttribute('aria-current',active?'page':'false')}
+ if(tab==='hub')drawBaseSelector();if(changed)$('lobbyMain').scrollTop=0;
+}
+function home(){screen('menu');$('lobbyToast').classList.add('hide');renderLobby('hub');$('lobbyMain').scrollTop=0}
+function upgrade(key){if(!['power','armor'].includes(key))return;let lv=save[key],cost=150*(lv+1);if(lv>=10||save.coins<cost)return;save.coins-=cost;save[key]++;persist();renderLobby();showLobbyToast('Geliştirme kaydedildi!')}
+function chooseGun(i){if(!Number.isInteger(i)||!guns[i])return;if(!ownedGun(i)){if(save.stage<gunUnlocks[i]||save.coins<gunPrices[i])return;save.coins-=gunPrices[i];save.ownedGuns.push(i)}save.selectedGun=i;persist();renderLobby();showLobbyToast(guns[i][0]+' kuşanıldı')}
+function buildFacility(key){let b=buildings.find(x=>x.key===key);if(!b)return;let lv=save.buildings[key],cost=b.cost*(lv+1);if(lv>=b.max||save.materials<cost)return;save.materials-=cost;save.buildings[key]++;persist();renderLobby();showLobbyToast(b.name+' geliştirildi')}
+$('menu').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||state!=='menu')return;
+ let d=b.dataset;
+ if(d.tab){renderLobby(d.tab);return}
+ if(d.plot){selectPlot(d.plot);return}
+ if(d.plotBuild){buildPlot(d.plotBuild);return}
+ if(d.siege){if(save.base.house)start(Math.min(9,save.stage),true);return}
+ if(d.start!==undefined){if(!save.base.house){renderLobby('hub');showLobbyToast('Önce ücretsiz barınak inşa et.');return}let n=Number(d.start);if(Number.isInteger(n)&&n>=0&&n<10&&n<=save.stage)start(n);return}
+ if(d.upgrade)upgrade(d.upgrade);
+ if(d.gun!==undefined)chooseGun(Number(d.gun));
+ if(d.build)buildFacility(d.build);
+});
+let siegeMapCanvas=null,siege=false,siegeHp=0,siegeMax=0,siegeSpawned=0,siegeTarget=0,siegeTowers=[],siegeCore={x:N/2,y:N/2-55};
+function resetSiege(){
+ siegeMapCanvas=null;siegeMax=100+50*save.base.house;siegeHp=siegeMax;siegeSpawned=0;siegeTarget=25+5*Math.min(8,save.base.defenses);
+ siegeTowers=plotDefs.slice(2).map((d,i)=>({x:N/2-400+d.x,y:N/2-400+d.y,lv:save.base.towers[i],a:[-2.3,-.8,2.3,.8][i],cd:0}));
+}
+function updateTowers(dt){
+ if(!siege)return;
+ for(const tower of siegeTowers){if(!tower.lv)continue;tower.cd-=dt;let nearest=null,best=360+tower.lv*75;
+  for(const e of es){let d=dist(tower,e);if(d<best){best=d;nearest=e}}
+  if(!nearest)continue;tower.a=Math.atan2(nearest.y-tower.y,nearest.x-tower.x);
+  if(tower.cd<=0){tower.cd=Math.max(.34,1.07-tower.lv*.16);let a=tower.a;bs.push({x:tower.x+Math.cos(a)*34,y:tower.y+Math.sin(a)*34,vx:Math.cos(a)*690,vy:Math.sin(a)*690,life:.85,dmg:13+15*tower.lv,color:'#cbdba4'})}
+ }
+}
+function drawSiegeMap(){rect(0,0,N,N,'#4b5641');if(!siegeMapCanvas){siegeMapCanvas=document.createElement('canvas');siegeMapCanvas.width=siegeMapCanvas.height=800;paintBaseMap(siegeMapCanvas.getContext('2d'),false)}g.drawImage(siegeMapCanvas,N/2-400,N/2-400);for(const tower of siegeTowers){if(!tower.lv)continue;g.save();g.translate(tower.x,tower.y);g.rotate(tower.a);rect(-10,-11,24,22,'#596b56');rect(10,-4,37+tower.lv*4,8,'#26342d');rect(20,-2,27+tower.lv*4,4,'#b0b6a0');g.restore()}label('BARINAK '+Math.ceil(siegeHp)+'/'+siegeMax,siegeCore.x,siegeCore.y-90,'#f1e3aa',15)}
+function finishSiege(win){
+ let reward=win?5+Math.min(8,save.base.defenses):0,coins=win?80+save.base.defenses*10:0;
+ if(win){save.base.defenses++;save.materials+=reward;save.coins+=coins;persist()}
+ screen(win?'win':'lose');
+ $('overlay').innerHTML='<h1>'+(win?'ÜS SAVUNULDU':'SAVUNMA BAŞARISIZ')+'</h1><p>'+kills+' yaratık • Barınak canı '+Math.max(0,Math.ceil(siegeHp))+'</p>'+(win?'<div class="rewardBox">+'+reward+' malzeme · +'+coins+' jeton</div>':'<p>Yapıların kalıcı olarak yıkılmadı. Tekrar savunabilirsin.</p>')+'<button id="again">Tekrar savun</button><button id="home">Üsse dön</button>';
+ $('again').onclick=()=>start(Math.min(9,save.stage),true);$('home').onclick=home;
+}
+
+function start(n,defense=false){siege=defense;if(siege)resetSiege();stage=n;let startingGun=equippedGun();p={x:N/2,y:N/2,a:0,hp:100,gun:startingGun,ammo:guns[startingGun][4],reserve:100+25*save.buildings.depot,cd:0,reload:0,immune:0,flash:0,dash:0,dashCd:0,dx:0,dy:0};es=[];bs=[];ds=[];fx=[];trees=[];cars=[];for(let i=0;i<100;i++)trees.push({x:rand(80,N-80),y:rand(80,N-80),r:rand(18,42)});for(let i=0;i<22;i++)cars.push({x:rand(80,N-80),y:rand(80,N-80),a:i%2*Math.PI/2});t=kills=boxes=bossKills=0;defended=0;spawn=.3;bossNext=missions[stage][1]==='boss'?12:60;bossSpawned=0;ready=false;goal={x:stage===7?500:2700,y:stage===3?700:2700};exit={x:3100,y:1800};target=null;rings=[];hitProjectiles=[];specialCd=0;ability=0;zoneProps=[];powerStock=Object.fromEntries(powers.map(a=>[a.key,0]));powerCooldown=Object.fromEntries(powers.map(a=>[a.key,0]));sawTime=sawTick=0;for(let i=0;i<save.buildings.workshop;i++)powerStock[rollPower()]++;if(save.kits>0){save.kits--;powerStock[rollPower()]++;persist()}for(let i=0;i<110;i++)zoneProps.push({x:rand(40,N-40),y:rand(40,N-40),r:rand(16,52),a:rand(0,6.28)});say(siege?'Barınağı koru!':'Yaratıklardan özel güçler topla');screen('play');cam();hud()}function say(s){notice=s;nt=3}function cam(){camX=cl(p.x-W/2,0,Math.max(0,N-W));camY=cl(p.y-H/2,0,Math.max(0,N-H))}function progress(){let m=missions[stage];return m[1]==='kill'?kills:m[1]==='time'?Math.floor(t):m[1]==='defend'?Math.floor(defended):m[1]==='ammo'?boxes:m[1]==='boss'?bossKills:dist(p,goal)<80?1:0}function hud(){let m=missions[stage];$('mission').textContent=siege?'ÜS SAVUNMASI • '+kills+'/'+siegeTarget+' • Barınak '+Math.ceil(siegeHp)+'/'+siegeMax:(stage+1)+'/10 • '+zones[stage].name+' • '+(ready?'TAHLİYE NOKTASINA ULAŞ':m[0]+' '+Math.min(m[2],progress())+'/'+m[2]);$('stats').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+' • Zombi '+kills+' • Can %'+p.hp;$('hp').firstElementChild.style.width=p.hp+'%';$('weapon').textContent=guns[p.gun][0]+' • '+p.ammo+'/'+(p.gun?p.reserve:'∞');$('dash').textContent=p.dashCd>0?Math.ceil(p.dashCd)+' sn':'KAÇIŞ';$('dash').disabled=p.dashCd>0;for(const power of powers){let b=$('power-'+power.key);b.querySelector('span').textContent=power.name+' '+powerStock[power.key];b.disabled=!powerStock[power.key]||powerCooldown[power.key]>0;}let boss=es.find(e=>e.boss);$('bossHud').textContent=boss?'DEV MUTANT • %'+Math.max(0,Math.ceil(100*boss.hp/boss.max))+' · '+(boss.hp<boss.max*.45?'ÖFKELİ':'ZIRHLI'):'';$('notice').textContent=p.reload>0?'Şarjör değişiyor':shooting?'ATEŞ EDİLİYOR':nt>0?notice:''}function end(win){if(siege){finishSiege(win);return}let materials=0;if(win){save.stage=Math.max(save.stage,stage+1);save.coins+=100+stage*20;materials=3+stage*2;save.materials+=materials;save.kits++;persist()}screen(win?'win':'lose');$('overlay').innerHTML='<h1>'+(win?'GÖREV TAMAM':'HAYATTA KALAMADIN')+'</h1><p>'+kills+' yaratık • '+Math.floor(t)+' saniye</p>'+(win?'<div class="rewardBox"><b>Kalıcı görev ödülü</b><br>+'+(100+stage*20)+' jeton · +'+materials+' inşa malzemesi<br>+1 özel ekipman (sonraki görev)<br>'+ (stage<9?'Yeni bölge: '+zones[stage+1].name:'Tüm bölgeler tamamlandı')+'</div>':'')+'<button id="again">'+(win&&stage<9?'Sonraki bölüm':'Tekrar oyna')+'</button><button id="home">Ana menü</button>';$('again').onclick=()=>start(win?Math.min(9,stage+1):stage);$('home').onclick=home}
+function pause(){if(state!=='play')return;screen('pause');$('overlay').innerHTML='<h1>Duraklatıldı</h1><button id="resume">Devam et</button><button id="home">Ana menü</button>';$('resume').onclick=()=>screen('play');$('home').onclick=home}$('pause').onclick=pause;function reload(){if(state==='play'&&!p.reload&&p.ammo<guns[p.gun][4]&&(p.reserve>0||p.gun===0))p.reload=1.1}$('reload').onclick=reload;function addEnemy(boss=false){
+let a=rand(0,6.28),r=siege?Math.max(480,Math.max(W,H)*.55+70):Math.max(W,H)*.55+100,kind=boss?4:Math.min(3,Math.floor((t+stage*15)/45*Math.random()));
+if(!boss&&stage>0&&Math.random()<.55)kind=[0,1,2,1,3,2,1,2,3,3][stage];
+let size=[17,20,25,32,48][kind]*(1+Math.min(.5,t/500));
+let hp=[44,75,130,220,1400][kind]*(1+t/250+stage*.10);
+if(boss)hp=Math.max(hp,Math.max(...guns.map(a=>a[2]))*(1+save.power*.1)*17);
+es.push({x:cl((siege?siegeCore.x:p.x)+Math.cos(a)*r,20,N-20),y:cl((siege?siegeCore.y:p.y)+Math.sin(a)*r,20,N-20),r:size,hp,max:hp,boss,kind,a:0,phase:rand(0,6),speed:[44,82,41,55,40][kind]*(1+Math.min(.7,t/400)),hit:0,stun:0,attack:rand(2,5),charge:0,sprintTimer:rand(3,6),sprintTime:0,baseAttack:0});
+}
+const powers=[
+ {key:'freeze',name:'Dondur',icon:'❄',color:'#a1dfff'},
+ {key:'shock',name:'Şok',icon:'ϟ',color:'#a1e7fd'},
+ {key:'saw',name:'Testere',icon:'⚙',color:'#efd5ad'},
+ {key:'shield',name:'Kalkan',icon:'⬡',color:'#a2e6b8'},
+ {key:'plasma',name:'Plazma',icon:'✦',color:'#ffce81'},
+ {key:'vortex',name:'Girdap',icon:'◉',color:'#e1b6ff'}
+];
+let powerStock={},powerCooldown={},sawTime=0,sawTick=0;
+function rollPower(){
+ // All pickups are random; early guaranteed drops help the player discover the buttons.
+ let available=stage<1?['freeze','shock','saw','shield','plasma']:powers.map(p=>p.key);
+ return available[Math.floor(Math.random()*available.length)];
+}
+function applyPower(key){
+ const power=powers.find(a=>a.key===key);if(!power||state!=='play'||!powerStock[key]||powerCooldown[key]>0)return;
+ powerStock[key]--;powerCooldown[key]=1.5;
+ const radius=key==='saw'?148:key==='shield'?56:285;
+ rings.push({x:p.x,y:p.y,r:radius,life:1,max:1,color:power.color});
+ if(key==='shield'){p.immune=Math.max(p.immune,7);say('Kalkan • 7 saniye');hud();return}
+ if(key==='saw'){sawTime=5;sawTick=0;say('Testere aktif • 5 saniye');hud();return}
+ let affected=0;
+ for(let i=es.length-1;i>=0;i--){let e=es[i],d=dist(p,e);if(d>radius)continue;affected++;
+  if(key==='freeze')e.stun=Math.max(e.stun,e.boss?2.5:5);
+  else if(key==='shock'){e.stun=Math.max(e.stun,e.boss?1.5:3);e.hp-=e.boss?e.max*.08:110;}
+  else if(key==='vortex'){e.x=cl(e.x+(e.x-p.x)/(d||1)*130,20,N-20);e.y=cl(e.y+(e.y-p.y)/(d||1)*130,20,N-20);e.hp-=e.boss?e.max*.06:105;e.stun=1.5}
+  else e.hp-=e.boss?e.max*.12:160;
+  e.hit=.3;if(e.hp<=0){es.splice(i,1);kill(e)}
+ }say(power.name+' • '+affected+' yaratık etkilendi');hud()
+}
+function updatePowers(dt){
+ for(const power of powers)powerCooldown[power.key]=Math.max(0,powerCooldown[power.key]-dt);
+ if(sawTime<=0)return;sawTime-=dt;sawTick-=dt;if(sawTick>0)return;sawTick=.42;
+ for(let i=es.length-1;i>=0;i--){let e=es[i];if(dist(p,e)>150+e.r)continue;e.hp-=e.boss?e.max*.012:36;e.hit=.15;if(e.hp<=0){es.splice(i,1);kill(e)}}
+}
+function drawSaw(){if(sawTime<=0)return;g.save();g.translate(p.x,p.y);g.rotate(t*7);for(let i=0;i<3;i++){g.rotate(Math.PI*2/3);g.strokeStyle='#efd6a9';g.lineWidth=9;g.beginPath();g.arc(0,0,104,0,.92);g.stroke();for(let j=0;j<6;j++){let a=j*.16;g.fillStyle='#e2e7cd';g.beginPath();g.moveTo(Math.cos(a)*104,Math.sin(a)*104);g.lineTo(Math.cos(a+.07)*115,Math.sin(a+.07)*115);g.lineTo(Math.cos(a+.13)*104,Math.sin(a+.13)*104);g.fill()}}g.restore()}
+for(const power of powers)$('power-'+power.key).onclick=()=>applyPower(power.key);
+function special(){const k=powers.find(a=>powerStock[a.key]>0&&powerCooldown[a.key]===0);if(k)applyPower(k.key)}
+function drop(e,type,v){ds.push({x:cl(e.x+rand(-15,15),20,N-20),y:cl(e.y+rand(-15,15),20,N-20),type,v,life:35})}function kill(e){kills++;save.coins+=e.boss?30:2;persist();if(e.boss)bossKills++;let cap=Math.min(guns.length-1,1+Math.floor((t+stage*18)/45));if(e.boss||kills%7===0||Math.random()<.12)drop(e,'gun',Math.min(cap,p.gun+1));if(e.boss||kills%4===0||Math.random()<.2||missions[stage][1]==='ammo'&&kills%2===0)drop(e,'ammo',40);if(e.boss||Math.random()<.18)drop(e,'heal',25);if(e.boss||kills===3||kills===6||kills%9===0||Math.random()<.075)drop(e,'special',kills===3?'freeze':kills===6?'saw':rollPower());if(e.boss||kills%10===0)drop(e,'material',1);for(let i=0;i<12;i++)fx.push({x:e.x,y:e.y,vx:rand(-80,80),vy:rand(-80,80),life:.4,color:'#8ca36f'})}function take(){if(state!=='play'||!near||dist(p,near)>32)return;let i=ds.indexOf(near);if(i<0)return;pickupGun(near);ds.splice(i,1);near=null}function pickupGun(d){if(d.v>p.gun){p.gun=d.v;p.ammo=guns[p.gun][4];p.reserve=Math.max(p.reserve,80);p.reload=0;say('Silah yükseldi: '+guns[p.gun][0]+' • '+guns[p.gun][1])}else{p.reserve+=25;say('Ek mühimmat +25')}}function loot(){let d=ds.filter(d=>d.type==='gun'&&dist(p,d)<115).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(!d){near=null;$('loot').classList.add('hide');return}near=d;let a=guns[d.v];$('loot').innerHTML='<b style="color:'+a[6]+'">'+a[1]+' • '+a[0]+'</b><div>Hasar '+a[2]*a[5]+' / atış • Şarjör '+a[4]+'</div><div>'+(d.v>p.gun?'YÜKSELTME — üzerine yürü':'MÜHİMMAT — üzerine yürü')+'</div>';$('loot').classList.remove('hide')}function dash(){if(state!=='play'||p.dashCd>0)return;let x=joy.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=joy.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(x,y);p.dx=l>.1?x/l:Math.cos(p.a);p.dy=l>.1?y/l:Math.sin(p.a);p.dash=.32;p.dashCd=8;p.immune=Math.max(p.immune,.65);say('Kaçış!')}$('dash').onclick=dash;
+function fireOnce(){if(state!=='play'||!p||p.cd>0||p.reload>0)return false;if(!p.ammo){reload();return false}assist();let a=guns[p.gun];p.ammo--;p.cd=a[3];p.flash=.12;for(let i=0;i<a[5];i++){let q=p.a+(i-(a[5]-1)/2)*.12;bs.push({x:p.x+Math.cos(q)*30,y:p.y+Math.sin(q)*30,vx:Math.cos(q)*850,vy:Math.sin(q)*850,life:.8,dmg:a[2]*(1+save.power*.1),color:a[6]})}sound();hud();return true}
+function update(dt){t+=dt;nt-=dt;p.cd-=dt;p.immune-=dt;p.flash-=dt;p.dashCd=Math.max(0,p.dashCd-dt);let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y,l=Math.hypot(x,y);if(p.dash>0){p.dash-=dt;p.x=cl(p.x+p.dx*580*dt,25,N-25);p.y=cl(p.y+p.dy*580*dt,25,N-25)}else if(l>0){if(!shooting&&l>.25)turnToward(Math.atan2(y,x),dt);p.x=cl(p.x+x/Math.max(1,l)*225*dt,25,N-25);p.y=cl(p.y+y/Math.max(1,l)*225*dt,25,N-25)}if(p.reload>0){p.reload-=dt;if(p.reload<=0){let n=guns[p.gun][4]-p.ammo;if(p.gun){n=Math.min(n,p.reserve);p.reserve-=n}p.ammo+=n;p.reload=0}}if(p.ammo===0&&!p.reload){if(p.gun>0&&p.reserve<=0){p.gun=0;p.ammo=guns[0][4];say('Mühimmat bitti — Tabanca')}else reload()}cam();updatePowers(dt);updateTowers(dt);if(shooting){assist();fireOnce()}if(!siege&&missions[stage][1]==='defend'&&dist(p,goal)<135)defended+=dt;spawn-=dt;if(spawn<=0&&es.length<95&&(!siege||siegeSpawned<siegeTarget)){addEnemy();if(siege)siegeSpawned++;spawn=siege?Math.max(.55,1.4-save.base.defenses*.07):Math.max(.35,1.35-t*.004-stage*.045)}if(!siege&&t>=bossNext){if(missions[stage][1]!=='boss'||bossSpawned<missions[stage][2]){addEnemy(true);bossSpawned++;say('DEV MUTANT GELDİ!')}bossNext+=missions[stage][1]==='boss'?30:65;}for(let e of es){let pursuit=siege&&dist(p,e)>165?siegeCore:p;let a=Math.atan2(pursuit.y-e.y,pursuit.x-e.x);e.a=a;e.phase+=dt*7;e.hit-=dt;e.stun=Math.max(0,e.stun-dt);e.attack-=dt;
+if(e.stun<=0){
+ let speed=e.speed*(e.boss&&e.hp<e.max*.45?1.85:1);
+ if(e.kind===1){e.sprintTimer=(e.sprintTimer??4)-dt;e.sprintTime=Math.max(0,(e.sprintTime??0)-dt);if(e.sprintTimer<=0){e.sprintTimer=rand(4,7);e.sprintTime=.9}if(e.sprintTime>0)speed*=2.25}
+ if(siege&&save.base.fence){let dx=Math.abs(e.x-N/2),dy=Math.abs(e.y-(N/2-10));if((Math.abs(dx-197)<24&&dy<215||Math.abs(dy-190)<24&&dx<215)&&!(dy>160&&dx<38&&e.y>N/2))speed*=Math.max(.2,.76-save.base.fence*.17)}
+
+ if(e.boss&&e.attack<=0){e.charge=1.1;e.attack=5; say('Mutant saldırıya hazırlanıyor!')}
+ if(e.charge>0){e.charge-=dt;speed*=e.charge>.65?.15:2.5}
+ let ranged=!e.boss&&(siege||[2,3,6,7,9].includes(stage))&&e.kind===2;
+ if(ranged&&dist(p,e)<260){if(e.attack<=0){let aa=Math.atan2(p.y-e.y,p.x-e.x);hitProjectiles.push({x:e.x,y:e.y,vx:Math.cos(aa)*150,vy:Math.sin(aa)*150,life:2.5});e.attack=3.5}}else{e.x=cl(e.x+Math.cos(a)*speed*dt,20,N-20);e.y=cl(e.y+Math.sin(a)*speed*dt,20,N-20)}
+}
+if(siege){e.baseAttack=(e.baseAttack??0)-dt;if(e.stun<=0&&dist(e,siegeCore)<e.r+40&&e.baseAttack<=0){siegeHp=Math.max(0,siegeHp-(e.boss?12:3+e.kind));e.baseAttack=1.1;if(siegeHp<=0){end(false);return}}}
+if(e.stun<=0&&dist(p,e)<e.r+15&&p.immune<=0){p.hp=Math.max(0,p.hp-Math.ceil((e.boss?28:10+e.kind*3)*(1-(save.armor+save.buildings.wall)*.05)));p.immune=1.1;if(!p.hp){end(false);return}}}for(let i=0;i<es.length;i++)for(let j=i+1;j<es.length;j++){let a=es[i],b=es[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),gap=(a.r+b.r)*.75;if(d<gap){if(d<.001){dx=1;dy=0;d=1}let k=Math.min(5,(gap-d)*.5);a.x=cl(a.x-dx/d*k,20,N-20);a.y=cl(a.y-dy/d*k,20,N-20);b.x=cl(b.x+dx/d*k,20,N-20);b.y=cl(b.y+dy/d*k,20,N-20)}}for(let i=bs.length-1;i>=0;i--){let b=bs[i];let ox=b.x,oy=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let vx=b.x-ox,vy=b.y-oy;let j=-1,first=Infinity;for(let k=0;k<es.length;k++){let e=es[k],u=cl(((e.x-ox)*vx+(e.y-oy)*vy)/(vx*vx+vy*vy||1),0,1);if(Math.hypot(ox+u*vx-e.x,oy+u*vy-e.y)<e.r+5&&u<first){first=u;j=k}}if(j>=0){let e=es[j];let dmg=e.boss?Math.min(b.dmg,e.max*.035):e.kind===3?b.dmg*.75:b.dmg;e.hp-=dmg;e.hit=.1;fx.push({x:e.x,y:e.y-20,vx:0,vy:-35,life:.65,text:Math.round(dmg),color:'#ffe4a3'});if(e.hp<=0){es.splice(j,1);kill(e)}}if(j>=0||b.life<=0)bs.splice(i,1)}for(let i=ds.length-1;i>=0;i--){let d=ds[i];d.life-=dt;if(d.life<=0){ds.splice(i,1);continue}if(dist(p,d)<32){if(d.type==='gun'){pickupGun(d)}else if(d.type==='heal'){p.hp=Math.min(100,p.hp+d.v);say('Can +%25')}else if(d.type==='special'){powerStock[d.v]=Math.min(5,(powerStock[d.v]||0)+1);say((powers.find(a=>a.key===d.v)?.name||'Özel güç')+' +1')}else if(d.type==='material'){save.materials+=d.v;persist();say('İnşa malzemesi +'+d.v)}else{p.reserve+=d.v;boxes++;say('Mühimmat +'+d.v)}ds.splice(i,1)}}for(let i=hitProjectiles.length-1;i>=0;i--){let h=hitProjectiles[i];h.x+=h.vx*dt;h.y+=h.vy*dt;h.life-=dt;if(dist(p,h)<20){if(p.immune<=0){p.hp=Math.max(0,p.hp-Math.ceil(8*(1-(save.armor+save.buildings.wall)*.05)));p.immune=.8}h.life=0}if(h.life<=0)hitProjectiles.splice(i,1)}if(!p.hp){end(false);return}for(let r of rings)r.life-=dt;rings=rings.filter(r=>r.life>0);for(let f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt}fx=fx.filter(f=>f.life>0);if(siege&&siegeSpawned>=siegeTarget&&es.length===0){end(true);return}if(!siege&&!ready&&progress()>=missions[stage][2]){ready=true;say('Görev tamam! Yeşil tahliye noktasına git.')}if(!siege&&ready&&dist(p,exit)<75){end(true);return}cam();loot();hud()}
+function ellipse(x,y,rx,ry,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()}function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}function label(s,x,y,color='#eee',size=13){g.font='bold '+size+'px system-ui';g.textAlign='center';g.fillStyle=color;g.fillText(s,x,y)}function human(e,player=false){let r=player?19:e.r,phase=player?t*9:e.phase;g.save();g.translate(e.x,e.y);ellipse(4,7,r*1.1,r*.85,'#0006');g.rotate(player?e.a:e.a);g.scale(r/19,r/19);let skin=player?'#c9ad91':['#8c9b78','#a5a181','#85948a','#9c7e68','#a87169'][e.kind],shirt=player?'#56624a':(stage===0?['#5b574d','#746748','#424a43','#584841','#60403b'][e.kind]:([['#465b36','#6c7650','#344a36','#6f5f3f','#54483c'],['#546e73','#4b7781','#513f70','#596d80','#63496a'],['#62534f','#7b6856','#4e5355','#7a4d42','#6a423e'],['#708996','#a3b7bd','#41768a','#476b82','#537a9d'],['#88754b','#a58854','#6f6044','#9b6447','#764833'],['#3d625f','#63877c','#456572','#415a60','#465067'],['#594969','#78718a','#4b416d','#604752','#533b67'],['#734d39','#a25936','#785047','#a34232','#823326'],['#54615a','#697975','#62665b','#695448','#673f37']][stage-1][e.kind]));for(let k of [-1,1]){let f=Math.sin(phase+k*1.6)*4;ellipse(-12+f,k*7,9,5,'#242a29');ellipse(-19+f,k*7,5,4,'#171e1d')}ellipse(0,0,14,15,shirt);rect(-7,-11,10,22,player?'#303a2e':'#3c4236');for(let k of [-1,1]){ellipse(7,k*13,10,5,shirt);ellipse(16,k*12,6,4,skin)}ellipse(7,0,9,8,skin);ellipse(5,0,8,8,player?'#4b5948':'#666e58');if(!player){ellipse(12,-3,2,1.6,'#ef725b');ellipse(12,3,2,1.6,'#ef725b');rect(14,-3,2,6,'#423832')}else{rect(10,-5,16+p.gun*3,9,'#141b1c');rect(17,-3,17+p.gun*3,4,'#89918d');rect(12,3,6,7,'#262b27');if(p.flash>0){ellipse(36+p.gun*3,0,13,7,'#ffd36a');ellipse(36+p.gun*3,0,5,3,'#fff9d4')}}g.restore();if(!player){rect(e.x-r,e.y-r-10,r*2,4,'#3b2725');rect(e.x-r,e.y-r-10,r*2*e.hp/e.max,4,e.boss?'#e06c50':'#a2c481')}}
+function drawMap(){if(siege){drawSiegeMap();return}
+const z=zones[stage];
+rect(0,0,N,N,z.ground);
+if(z.kind==='street'){for(let i=0;i<N;i+=600){rect(i,0,130,N,'#343b3b');rect(0,i,N,130,'#343b3b');for(let j=0;j<N;j+=70){rect(i+64,j,3,25,'#a5a18a55');rect(j,i+64,25,3,'#a5a18a55')}}for(let a of trees){ellipse(a.x+5,a.y+8,a.r,a.r*.7,'#0004');ellipse(a.x,a.y,a.r,a.r*.8,'#283c2e');ellipse(a.x-6,a.y-7,a.r*.75,a.r*.6,'#465a3a')}for(let a of cars){g.save();g.translate(a.x,a.y);g.rotate(a.a);rect(-36,-18,72,36,'#252c2b');rect(-32,-15,64,30,'#747a70');rect(-15,-13,24,26,'#343f40');rect(-31,-11,12,22,'#93958a');g.restore()}return}
+if(['city','lab','dock','mine','final'].includes(z.kind)){
+ for(let i=0;i<N;i+=600){rect(i,0,100,N,z.road);rect(0,i,N,100,z.road);for(let j=0;j<N;j+=80){rect(i+49,j,2,25,'#c1c3ad44');rect(j,i+49,25,2,'#c1c3ad44')}}
+}
+if(z.kind==='forest'){for(let i=0;i<N;i+=900){rect(i,0,65,N,'#49563c');rect(0,i,N,65,'#49563c')}}
+for(let a of zoneProps){
+ if(a.x<camX-100||a.x>camX+W+100||a.y<camY-100||a.y>camY+H+100)continue;
+ if(z.kind==='forest'){ellipse(a.x+6,a.y+8,a.r*1.2,a.r*.75,'#0005');ellipse(a.x,a.y,a.r*.84,a.r,'#162e25');ellipse(a.x-7,a.y-7,a.r*.67,a.r*.77,'#42613a')}
+ else if(z.kind==='lab'){rect(a.x-a.r,a.y-20,a.r*2,40,'#101e23');rect(a.x-a.r+3,a.y-17,a.r*2-6,34,'#63787a');rect(a.x-a.r+8,a.y-8,a.r*2-16,16,'#294c51');rect(a.x-3,a.y-4,6,8,'#75d5c6')}
+ else if(z.kind==='city'||z.kind==='final'){rect(a.x-a.r,a.y-a.r,a.r*2,a.r*1.55,'#292b2a');rect(a.x-a.r+4,a.y-a.r+4,a.r*2-8,a.r*1.55-8,'#7d7668');rect(a.x-10,a.y-a.r+6,20,8,'#343d3e');rect(a.x-a.r,a.y+a.r*.55,a.r*2,8,'#181c1d')}
+ else if(z.kind==='ice'){ellipse(a.x,a.y,a.r,a.r*.55,'#c6dce2');g.strokeStyle='#41677999';g.lineWidth=2;g.beginPath();g.moveTo(a.x-a.r,a.y);g.lineTo(a.x,a.y-11);g.lineTo(a.x+a.r,a.y+8);g.stroke()}
+ else if(z.kind==='desert'){ellipse(a.x,a.y,a.r,a.r*.48,'#bea16d');ellipse(a.x-5,a.y-4,a.r*.45,a.r*.28,'#76624a')}
+ else if(z.kind==='dock'){rect(a.x-a.r,a.y-23,a.r*2,46,'#293c41');rect(a.x-a.r+2,a.y-21,a.r*2-4,42,'#6e8b83');for(let j=-a.r+6;j<a.r-2;j+=8)rect(a.x+j,a.y-18,2,36,'#405b5a')}
+ else if(z.kind==='mine'){ellipse(a.x,a.y,a.r,a.r*.55,'#27242e');ellipse(a.x-4,a.y-7,a.r*.67,a.r*.36,'#686079');ellipse(a.x+5,a.y-8,4,8,'#bba0e1')}
+ else if(z.kind==='lava'){ellipse(a.x,a.y,a.r,a.r*.5,'#9e462d');ellipse(a.x,a.y,a.r*.75,a.r*.28,'#e97739');ellipse(a.x-6,a.y-3,a.r*.4,a.r*.13,'#f4ba54')}
+}
+}
+function draw(){rect(0,0,W,H,zones[stage].ground);g.save();g.translate(-camX,-camY);drawMap();let mark=siege?null:ready?exit:['reach','defend'].includes(missions[stage][1])?goal:null;if(mark){let mr=!ready&&missions[stage][1]==='defend'?135:70;ellipse(mark.x,mark.y,mr,mr,'#a9e66b33');g.strokeStyle='#b9ef79';g.lineWidth=3;g.beginPath();g.arc(mark.x,mark.y,mr,0,7);g.stroke();label(ready?'TAHLİYE':'HEDEF',mark.x,mark.y,'#e3ffc0',18)}for(let d of ds){let col=d.type==='gun'?guns[d.v][6]:d.type==='heal'?'#e9e8d6':d.type==='special'?(powers.find(a=>a.key===d.v)?.color||'#ffce81'):d.type==='material'?'#c6dcaa':'#c2b16c';ellipse(d.x,d.y,20,20,col+'44');rect(d.x-13,d.y-9,26,18,'#273331');if(d.type==='gun'){rect(d.x-12,d.y-4,25,7,col);rect(d.x-5,d.y+3,5,8,col);label(guns[d.v][0],d.x,d.y-23,col)}else if(d.type==='heal'){rect(d.x-3,d.y-7,6,14,'#ed6c64');rect(d.x-7,d.y-3,14,6,'#ed6c64')}else if(d.type==='special'){let power=powers.find(a=>a.key===d.v);label(power?.icon||'✦',d.x,d.y+6,col,22);label((power?.name||'Özel')+' +1',d.x,d.y-23,col,11)}else if(d.type==='material'){label('▦',d.x,d.y+6,col,20);label('MALZEME +1',d.x,d.y-23,col,11)}else{for(let i=0;i<3;i++)rect(d.x-8+i*7,d.y-6,4,12,col)}}
+for(let h of hitProjectiles){ellipse(h.x,h.y,6,6,'#da9af7')}
+for(let e of es){human(e);if(e.sprintTime>0){g.strokeStyle='#ffe7a866';g.lineWidth=2;g.beginPath();g.arc(e.x,e.y,e.r+5,0,Math.PI*2);g.stroke()}if(e.stun>0){g.strokeStyle=zones[stage].color;g.lineWidth=2;g.beginPath();g.arc(e.x,e.y,e.r+4,0,7);g.stroke()}if(e.boss&&e.hp<e.max*.45){g.strokeStyle='#ff5d43';g.lineWidth=3;g.beginPath();g.arc(e.x,e.y,e.r+7,0,7);g.stroke()}}
+for(let r of rings){g.globalAlpha=r.life/r.max;g.strokeStyle=r.color;g.lineWidth=5;g.beginPath();g.arc(r.x,r.y,r.r*(1.05-r.life*.7),0,7);g.stroke();g.globalAlpha=1}
+if(shooting&&target&&es.includes(target)){g.strokeStyle='#ffc875';g.lineWidth=2;g.beginPath();g.arc(target.x,target.y,target.r+8,0,7);g.stroke()}
+for(let b of bs){g.strokeStyle=b.color;g.lineWidth=4;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x-b.vx*.024,b.y-b.vy*.024);g.stroke()}g.globalAlpha=p.immune>0&&Math.floor(t*12)%2===0?.5:1;human(p,true);g.globalAlpha=1;drawSaw();g.strokeStyle='#fff6';g.setLineDash([6,9]);g.beginPath();g.moveTo(p.x+Math.cos(p.a)*40,p.y+Math.sin(p.a)*40);g.lineTo(p.x+Math.cos(p.a)*140,p.y+Math.sin(p.a)*140);g.stroke();g.setLineDash([]);for(let f of fx){if(f.text)label(f.text,f.x,f.y,f.color);else ellipse(f.x,f.y,3,3,f.color)}g.restore();if(mark){let a=Math.atan2(mark.y-p.y,mark.x-p.x);label('HEDEF '+Math.round(dist(p,mark))+' birim',W/2,105,'#b9ef79');g.save();g.translate(W/2+Math.cos(a)*55,145+Math.sin(a)*25);g.rotate(a);g.fillStyle='#b9ef79';g.beginPath();g.moveTo(12,0);g.lineTo(-8,-7);g.lineTo(-8,7);g.fill();g.restore()}}
+let mousePos=null;let tapShot=false,ringId=null,fireId=null,moveBase={x:0,y:0},aimBase={x:0,y:0},fireBase={x:0,y:0};
+function aim(e){mousePos={x:e.clientX,y:e.clientY};if(p)p.a=Math.atan2(e.clientY+camY-p.y,e.clientX+camX-p.x)}
+function place(id,b){let el=$(id);el.style.left=b.x+'px';el.style.top=b.y+'px';el.classList.remove('hide')}
+function vector(e,b){let x=e.clientX-b.x,y=e.clientY-b.y,l=Math.hypot(x,y),v=cl((l-12)/48,0,1);return {x:l?x/l*v:0,y:l?y/l*v:0,l}}
+function turnToward(a,dt){let d=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a));p.a+=cl(d,-10*dt,10*dt)}
+function assist(){let best=null,d=Infinity;for(let e of es){let k=dist(p,e);if(k<d){best=e;d=k}}target=best;if(best)p.a=Math.atan2(best.y-p.y,best.x-p.x)}
+function moveTouch(e){$('joy').classList.remove('idle');let v=vector(e,moveBase);joy=v;$('knob').style.transform=`translate(${joy.x*32}px,${joy.y*32}px)`}
+function aimTouch(e,b,knob){mousePos=null;let v=vector(e,b);if(v.l>7)p.a=Math.atan2(v.y,v.x);if(knob)$(knob).style.transform=`translate(${v.x*32}px,${v.y*32}px)`}
+c.onpointerdown=e=>{if(state!=='play')return;e.preventDefault();if(e.pointerType==='mouse'){if(e.button!==0)return;shooting=true;assist();fireOnce()}else if(e.clientX<W/2&&joyId===null){joyId=e.pointerId;moveBase={x:e.clientX,y:e.clientY};place('joy',moveBase);moveTouch(e)}else return;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(state==='play'&&e.pointerId===joyId)moveTouch(e);else if(state==='play'&&e.pointerType==='mouse'&&shooting)assist()};
+function release(e){if(e.pointerType==='mouse'){shooting=false;tapShot=false;}if(e.pointerId===joyId){joyId=null;joy={x:0,y:0};$('joy').classList.add('hide');$('knob').style.transform='none';showIdleJoy()}if(e.pointerId===aimId){aimId=null;$('aimJoy').classList.add('hide');$('aimKnob').style.transform='none'}}c.onpointerup=c.onpointercancel=c.onlostpointercapture=release;
+let f=$('fire'),ring=$('combat');
+function ringCenter(){let b=ring.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2}}
+let lastPress=-10000;
+function fireStart(e){if(state!=='play'||fireId!==null)return;e.preventDefault();e.stopPropagation();mousePos=null;fireId=e.pointerId;fireBase={x:e.clientX,y:e.clientY};shooting=true;assist();lastPress=performance.now();fireOnce();f.classList.add('firing');try{f.setPointerCapture(e.pointerId)}catch{}}
+function fireEnd(e){if(e.pointerId!==fireId)return;fireId=null;shooting=false;tapShot=false;f.classList.remove('firing')}
+f.addEventListener('pointerdown',fireStart);f.addEventListener('pointermove',e=>{if(state==='play'&&e.pointerId===fireId)assist()});for(let event of ['pointerup','pointercancel','lostpointercapture'])f.addEventListener(event,fireEnd);window.addEventListener('pointerup',fireEnd);window.addEventListener('pointercancel',fireEnd);
+f.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0&&state==='play'&&performance.now()-lastPress>500)fireOnce()});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(state==='play'&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if((x||y)&&!shooting)p.a=Math.atan2(y,x)}if(k==='r')reload();if(k==='q'&&!e.repeat)special();if(!e.repeat&&/^[1-6]$/.test(k))applyPower(powers[Number(k)-1].key);if(k===' '){e.preventDefault();if(!e.repeat)dash()}if(k==='e')take();if(k==='escape')pause();if(k.startsWith('arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{if(state==='play')pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});function loop(now){let dt=Math.min(.035,(now-last)/1000||0);last=now;if(state==='play'){update(dt);if(state==='play')draw()}requestAnimationFrame(loop)}home();requestAnimationFrame(loop);
+</script></html>

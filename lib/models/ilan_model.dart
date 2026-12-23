@@ -1,5 +1,9 @@
 class IlanModel {
   final String id;
+
+  String get ilanCode => 'UAV-$id';
+  String get canDostumCode => 'CD-$id';
+
   final String title;
   final String category;
   final String city;

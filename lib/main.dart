@@ -14,8 +14,8 @@ import 'splash_page.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(
-  RemoteMessage message,
-) async {
+    RemoteMessage message,
+    ) async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -35,7 +35,7 @@ Future<void> _saveUserFcmToken() async {
 
       for (int i = 0; i < 10; i++) {
         apnsToken =
-            await FirebaseMessaging.instance.getAPNSToken();
+        await FirebaseMessaging.instance.getAPNSToken();
 
         if (apnsToken != null) break;
 
@@ -51,7 +51,7 @@ Future<void> _saveUserFcmToken() async {
     }
 
     final token =
-        await FirebaseMessaging.instance.getToken();
+    await FirebaseMessaging.instance.getToken();
 
     if (token == null) return;
 
@@ -89,7 +89,7 @@ Future<void> _setupNotifications() async {
     );
 
     FirebaseMessaging.instance.onTokenRefresh.listen(
-      (newToken) async {
+          (newToken) async {
         try {
           final user =
               FirebaseAuth.instance.currentUser;
@@ -113,7 +113,7 @@ Future<void> _setupNotifications() async {
     );
 
     FirebaseAuth.instance.authStateChanges().listen(
-      (user) {
+          (user) {
         if (user != null) {
           unawaited(_saveUserFcmToken());
         }
@@ -124,13 +124,13 @@ Future<void> _setupNotifications() async {
     );
 
     FirebaseMessaging.onMessage.listen(
-      (RemoteMessage message) {
+          (RemoteMessage message) {
         debugPrint('Uygulama acikken bildirim geldi');
       },
     );
 
     FirebaseMessaging.onMessageOpenedApp.listen(
-      (RemoteMessage message) {
+          (RemoteMessage message) {
         debugPrint('Bildirime tiklandi');
       },
     );
@@ -186,7 +186,7 @@ Future<void> main() async {
 
     Future.delayed(
       const Duration(milliseconds: 800),
-      () async {
+          () async {
         await _setupNotifications();
       },
     );
@@ -239,8 +239,8 @@ class StartupErrorApp extends StatelessWidget {
                   const SizedBox(height: 16),
                   const Text(
                     'Uygulama şu anda başlatılamadı. '
-                    'Lütfen internet bağlantınızı kontrol '
-                    'edip uygulamayı yeniden açınız.',
+                        'Lütfen internet bağlantınızı kontrol '
+                        'edip uygulamayı yeniden açınız.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16),
                   ),

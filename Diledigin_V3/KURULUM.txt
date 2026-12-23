@@ -1,0 +1,49 @@
+DILEDİĞİN / DİLEK KUTUSU V3
+
+Kurulum, mevcut Flutter projesinin DilekKutusuPage ve DilekYonetimPage
+sınıflarını değiştirir. Diğer modüller ve eski Firebase kayıtları silinmez.
+15 yerel temsili fotoğraf eklenir; Firebase'e sahte kullanıcı/iyilik yazılmaz.
+Gerçek içerikler geldikçe akışta öncelik alır.
+
+Android Studio terminalinde (ana ihtiyacim projesi):
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Diledigin_Dilek_Kutusu_V3.ps1" -Firebase
+
+Firebase izinleri 403 verirse önce hesabın birnefes-83398 projesinde
+Firebase Rules okuma, oluşturma ve release güncelleme yetkisi olup olmadığını
+proje yöneticisi ile kontrol et. Güvenlik kurallarını açma / herkese izin verme.
+gcloud auth login
+powershell -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\Diledigin_Dilek_Kutusu_V3.ps1" -OnlyFirebase
+
+Otomatik işlem, aktif Firestore VE Storage kural metinlerini okur, V3
+bloklarını mevcut kaynaklara ekler, iki kural setini de derletir, sonra
+yayımlamayı dener. Geniş kapsamlı mevcut erişim izni, izin hatası veya
+tanınmayan kural yapısında durur. Eski kurallar yedeklenir.
+Diledigin_V3 klasöründeki ek kurallar tek başına TAM kurallar değildir;
+Firebase Console'da mevcut kurallara ilgili service içindeki match kapsamına
+eklenmelidir. Birleştirilmiş kurallar varsa kontrol et. Eski firebase.json
+ile yeniden deploy etmeden önce yerel kural kaynaklarını canlı kurallarla
+senkronize et. Eski kuralları bütünüyle değiştirme.
+
+Yönetici: Firebase Auth kullanıcısına sunucudan verilmiş marketAdmin=true
+custom claim gerekir (uygulama içinde email ile yetki verilmez).
+Claim değişmişse çıkış/giriş yap. Yönetimde yayınla / kaldır / doğrula,
+gönüllü tekliflerini kabul et / reddet, haftalık çağrıyı ve aylık üç
+ödülü belirle. Bu sürümde ödül seçimi yönetici tarafından manuel yapılır,
+otomatik ödeme yoktur. Topluluk ön sıralaması yayımlanmış doğrulanmış
+iyiliklerden hesaplanır (1.000 kayıt sınırı); yönetim ödülleri ayrıca onaylar.
+İşletme profili kendi beyanıdır; İyilik Ortağı rozeti yönetim onayıyla verilir.
+Destek koordinasyonu yönetim üzerinden yürütülür; özel mesajlaşma
+ve push bildirimleri bu sürümde yoktur. Kişisel açık adres/telefon yayımlama.
+Fotoğraf/video dosyası yayın izni alınarak yüklenir. Storage download URL'leri
+paylaşılabilir bağlantılardır; hassas içerik yükleme. Geri çekilen gönderilerin
+medyasını Firebase Storage'dan da sil veya indirme bağlantısını iptal et.
+Video cihazın harici oynatıcısında açılır. HEIC gibi desteklenmeyen formatları
+JPG/PNG'ye dönüştür. Büyük dosya yüklemeleri Firebase Storage ücretlendirmesine
+tabidir. Yayına geçmeden önce içerik denetimi ve gizlilik/şikayet süreçlerini
+gerçek cihaz üzerinde kontrol et.
+
+TEST: girişsiz akış, yeni profil, foto ve video, dilek, yayın onayı,
+beğeni/yorum, takip, kullanıcı gizleme, destek teklifleri, iki gönüllünün
+aynı dileğe desteği, reddet/geri çek, yönetim yetkisi olmayan hesap.
+Kurulum Flutter analizini çalıştırır; hata varsa yerel kaynakları yedekten
+geri yükler. Canlı Firebase güvenliği ve cihaz testi ayrıca gereklidir.

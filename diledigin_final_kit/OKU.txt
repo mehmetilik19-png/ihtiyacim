@@ -1,0 +1,11 @@
+Dilediğin — Her şey bir gün, bir gün her şey değişir.
+ZIP içindeki diledigin_final_kit klasörünü Flutter projesinin ana klasörüne çıkarın.
+Windows: py -3 diledigin_final_kit/kurulum.py
+macOS: python3 diledigin_final_kit/kurulum.py
+Ardından: flutter clean; flutter pub get; flutter run
+Uygulama adı ve standart native ikonlar değişir; paket kimlikleri ve Firebase ayarları korunur.
+Eski marka ifadeleri, diğer görseller, yerelleştirilmiş adlar ve mağaza girişleri ayrıca kontrol edilmelidir.
+assets/diledigin/logo.png uygulama içi kullanım için kopyalanır; otomatik olarak mevcut UI görsellerinin yerine geçmez.
+Sürüm numarası otomatik değiştirilmez. Yayın öncesi son mağaza sürüm kodundan yüksek değer seçin.
+Android: flutter build appbundle --release
+macOS/Xcode: flutter build ipa --release

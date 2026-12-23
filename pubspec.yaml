@@ -1,4 +1,4 @@
-name: ihtiyacim
+﻿name: ihtiyacim
 description: Diledigin mobil uygulamasi
 publish_to: 'none'
 version: 2.1.1+31
@@ -34,6 +34,7 @@ dependencies:
   cached_network_image: ^3.3.1
   audioplayers: ^6.5.1
   cloud_functions: ^5.6.2
+  share_plus: 10.1.4
 
 dev_dependencies:
   flutter_test:
@@ -48,10 +49,12 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/games/zombi/index.html
+    - assets/diledigin_v3/
     - assets/diledigin/logo.png
     - assets/sfx/
     - assets/bgm/
-    - assets/icon/Adsız tasarım.png
+    - assets/icon/AdsÄ±z tasarÄ±m.png
 
 flutter_icons:
   android: true

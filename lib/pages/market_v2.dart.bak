@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+
+const foodCategories = <String>{'Sebze','Meyve','Bakliyat','Temel gıda','Kahvaltılık','İçecek','Atıştırmalık','Konserve ve dondurulmuş'};
+String groupOf(String c) => foodCategories.contains(c) ? 'Gıda' : c.split(' / ').first;
+bool excluded(String c) => c.toLowerCase().contains('evcil hayvan');
+const provinces = 'Adana,Adıyaman,Afyonkarahisar,Ağrı,Amasya,Ankara,Antalya,Artvin,Aydın,Balıkesir,Bilecik,Bingöl,Bitlis,Bolu,Burdur,Bursa,Çanakkale,Çankırı,Çorum,Denizli,Diyarbakır,Edirne,Elazığ,Erzincan,Erzurum,Eskişehir,Gaziantep,Giresun,Gümüşhane,Hakkari,Hatay,Isparta,Mersin,İstanbul,İzmir,Kars,Kastamonu,Kayseri,Kırklareli,Kırşehir,Kocaeli,Konya,Kütahya,Malatya,Manisa,Kahramanmaraş,Mardin,Muğla,Muş,Nevşehir,Niğde,Ordu,Rize,Sakarya,Samsun,Siirt,Sinop,Sivas,Tekirdağ,Tokat,Trabzon,Tunceli,Şanlıurfa,Uşak,Van,Yozgat,Zonguldak,Aksaray,Bayburt,Karaman,Kırıkkale,Batman,Şırnak,Bartın,Ardahan,Iğdır,Yalova,Karabük,Kilis,Osmaniye,Düzce';
+const groups = ['Gıda','Hırdavat','Oto yedek parça','Beyaz eşya','Elektronik','Küçük ev aletleri','Temizlik','Kişisel bakım','Giyim','Mutfak','Bebek','Kırtasiye','Spor ve outdoor','Bahçe','Ev tekstili','Aydınlatma ve elektrik','Hobi ve oyuncak','Mobilya','Yapı ve alet'];
+const icons = [Icons.shopping_basket,Icons.build,Icons.directions_car,Icons.kitchen,Icons.devices,Icons.blender,Icons.cleaning_services,Icons.spa,Icons.checkroom,Icons.restaurant,Icons.child_friendly,Icons.edit,Icons.sports_soccer,Icons.yard,Icons.bed,Icons.lightbulb,Icons.toys,Icons.chair,Icons.handyman];
+
+class MarketV2 extends StatefulWidget {
+  const MarketV2({super.key,required this.city});
+  final String city;
+  @override State<MarketV2> createState()=>_MarketV2State();
+}
+class _MarketV2State extends State<MarketV2>{
+  late String city=provinces.split(',').contains(widget.city)?widget.city:'Ankara';
+  String? group;
+  String query='';
+  bool admin=false,preview=false,busy=false;
+  final cart=<String,Map<String,dynamic>>{};
+  final db=FirebaseFirestore.instance;
+  @override void initState(){
+    super.initState();
+    FirebaseAuth.instance.currentUser?.getIdTokenResult().then((t){if(mounted)setState(()=>admin=t.claims?['marketAdmin']==true);});
+  }
+  Future<void> quote() async {
+    setState(()=>busy=true);
+    try{
+      final r=await FirebaseFunctions.instance.httpsCallable('marketPreviewOrder').call({'city':city,'items':cart.values.toList()});
+      if(!mounted)return;
+      final total=(r.data as Map)['totalKurus'] as num;
+      await showDialog(context:context,builder:(c)=>AlertDialog(title:const Text('Sepet doğrulandı'),content:Text('Toplam: ${(total/100).toStringAsFixed(2)} TL\nÖdeme henüz kapalı.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Tamam'))]));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Sepet doğrulanamadı: $e')));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> add(QueryDocumentSnapshot<Map<String,dynamic>> d) async {
+    final p=d.data();
+    final variants=(p['variants'] as List?)??[];
+    String? variantId;
+    if(variants.isNotEmpty){
+      variantId=await showDialog<String>(context:context,builder:(c)=>SimpleDialog(title:const Text('Seçenek seçin'),children:[for(final v in variants.where((v)=>(v['stock'] as num? ?? 0)>0))SimpleDialogOption(onPressed:()=>Navigator.pop(c,v['id'].toString()),child:Text("${v['color']} / ${v['size']}"))]));
+      if(variantId==null)return;
+    }
+    if(!mounted)return;
+    final key='${d.id}:${variantId??""}';
+    setState(()=>cart[key]={'id':d.id,'variantId':variantId,'qty':(cart[key]?['qty'] as int? ?? 0)+1});
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sepete eklendi')));
+  }
+  @override Widget build(BuildContext context){
+    return Scaffold(backgroundColor:const Color(0xfff1f5fc),appBar:AppBar(title:const Text('İhtiyacım Market'),actions:[IconButton(onPressed:busy||cart.isEmpty?null:quote,icon:const Icon(Icons.shopping_cart)),IconButton(onPressed:()=>setState(()=>cart.clear()),icon:const Icon(Icons.delete_outline))]),body:Column(children:[
+      Padding(padding:const EdgeInsets.all(12),child:Row(children:[const Icon(Icons.location_on),const SizedBox(width:8),Expanded(child:DropdownButton<String>(isExpanded:true,value:city,items:provinces.split(',').map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(s){if(s!=null)setState((){city=s;cart.clear();});}))])),
+      if(admin) SwitchListTile(value:preview,title:const Text('Yönetici: taslakları göster'),onChanged:(v)=>setState(()=>preview=v)),
+      if(group==null) Expanded(child:GridView.builder(padding:const EdgeInsets.all(12),gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.25),itemCount:groups.length,itemBuilder:(c,i)=>Card(child:InkWell(onTap:()=>setState((){group=groups[i];query='';}),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icons[i],size:36,color:Colors.blue),const SizedBox(height:8),Text(groups[i],textAlign:TextAlign.center),Text(i==0?'Şehre özel':'Türkiye geneli',style:const TextStyle(fontSize:11,color:Colors.grey))])))))
+      else ...[
+        Row(children:[TextButton.icon(onPressed:()=>setState(()=>group=null),icon:const Icon(Icons.arrow_back),label:const Text('Kategoriler')),Expanded(child:Text(group!,style:const TextStyle(fontWeight:FontWeight.bold)))]),
+        Padding(padding:const EdgeInsets.all(12),child:TextField(onChanged:(v)=>setState(()=>query=v),decoration:const InputDecoration(hintText:'Ürün ara',prefixIcon:Icon(Icons.search),border:OutlineInputBorder()))),
+        Expanded(child:StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:db.collection('market_cities_v2').doc(city).snapshots(),builder:(c,area){
+          if(group=='Gıda'&&!preview){
+            if(area.hasError)return const Center(child:Text('Şehir bilgisi alınamadı'));
+            if(!area.hasData)return const Center(child:CircularProgressIndicator());
+            if(area.data!.data()?['enabled']!=true)return const Center(child:Text('Gıda teslimatı bu şehirde henüz başlamadı.'));
+          }
+          final ref=db.collection('market_products_v2');
+          final stream=preview&&admin?ref.snapshots():ref.where('active',isEqualTo:true).where('ready',isEqualTo:true).snapshots();
+          return StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:stream,builder:(c,s){
+            if(s.hasError)return Center(child:Text('Ürünler yüklenemedi: ${s.error}'));
+            if(!s.hasData)return const Center(child:CircularProgressIndicator());
+            final list=s.data!.docs.where((d){
+              final p=d.data(),cat=(d.data()['category']??'').toString();
+              return !excluded(cat)&&groupOf(cat)==group&&(preview||!foodCategories.contains(cat)||p['city']==city)&& "${p['name']} ${p['brand']??''} ${p['model']??''}".toLowerCase().contains(query.toLowerCase());
+            }).toList();
+            if(list.isEmpty)return const Center(child:Text('Bu kategoride henüz gösterilecek ürün yok.'));
+            return ListView.builder(itemCount:list.length,itemBuilder:(c,i){
+              final d=list[i],p=d.data(),url=(list[i].data()['imageUrl']??'').toString();
+              final live=p['active']==true&&p['ready']==true;
+              return Card(child:ListTile(leading:url.isEmpty?Icon(icons[groups.indexOf(group!)],size:40,color:Colors.blue):Image.network(url,width:56,height:56,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.image)),title:Text("${p['name']}"),subtitle:Text("${p['description']??''}\n${live&&!preview?'${p['price']} TL / ${p['unit']}':'Yönetici önizlemesi • satış fiyatı girilecek'}"),isThreeLine:true,onTap:preview||!live?null:()=>add(d)));
+            });
+          });
+        }))
+      ]
+    ]));
+  }
+}

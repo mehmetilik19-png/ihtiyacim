@@ -1,0 +1,21 @@
+    // BEGIN DILEDIGIN_SOCIAL_V3
+    match /diledigin_v3_media/{uid}/{postId}/{fileName} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid &&
+          request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+      function moderator() {
+        return request.auth != null && request.auth.token.marketAdmin == true;
+      }
+      allow read: if owner() || moderator();
+      allow create: if owner() &&
+        ((fileName.matches('photo[.](jpg|jpeg|png|webp)') &&
+          request.resource.size <= 8 * 1024 * 1024 &&
+          request.resource.contentType.matches('image/(jpeg|png|webp)')) ||
+         (fileName.matches('video[.](mp4|mov|m4v)') &&
+          request.resource.size <= 30 * 1024 * 1024 &&
+          request.resource.contentType.matches('video/(mp4|quicktime)')));
+      allow update: if false;
+      allow delete: if owner() || moderator();
+    }
+    // END DILEDIGIN_SOCIAL_V3

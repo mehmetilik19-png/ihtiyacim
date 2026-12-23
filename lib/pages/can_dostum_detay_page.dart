@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
@@ -301,6 +302,72 @@ class CanDostumDetayPage extends StatelessWidget {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _cardColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _borderColor),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.tag,
+                  color: Color(0xFFAD627E),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'İlan Kodu',
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        ilan.canDostumCode,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'İlan kodunu kopyala',
+                  icon: const Icon(
+                    Icons.copy_rounded,
+                    color: Color(0xFFAD627E),
+                  ),
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(
+                        text: ilan.canDostumCode,
+                      ),
+                    );
+
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'İlan kodu kopyalandı',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
 

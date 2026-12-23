@@ -1,0 +1,51 @@
+DİLEDİĞİN - DİLEK KUTUSU V1
+=========================
+1. Ana Flutter uygulamasinin (ihtiyacim) terminalinde kurulum betigini calistir.
+   Kurulum, home_page.dart ve varsa mevcut AdminMenuPage'i yedekler.
+   Yeni modul mevcut Firebase Auth ve Cloud Firestore baglantisini kullanir.
+   Otomatik git push, yayina alma veya Firebase kurali degisikligi yapmaz.
+
+2. FIREBASE (ZORUNLU):
+   Firebase Console > Firestore Database > Rules.
+   Mevcut kurallarin TAM METNINI once ChatGPT ile paylas veya guvenlik denetimi yap.
+   Dilek_Kutusu/dilek_firestore_ek_kurallar.txt blogu, mevcut
+   match /databases/{database}/documents { ... } govdesinin icine eklenmelidir.
+   Mevcut kurallari silme ve bu parcayi tek basina yayinlama.
+   Eger herhangi bir genel allow read/write kuralin varsa (or. {document=**}
+   herkese veya tum oturum acanlara aciksa), o kural yeni koleksiyonlara da
+   erisim verebilir. Bu durumda once kurallari guvenli hale getirmek gerekir.
+   Canli Firebase'de kurallar guvenli olarak birlestirilmeden ve iki ayri
+   kullanici hesabi ile test edilmeden uygulamayi magazaya gonderme.
+   Herhangi bir hata olursa gelistirme surumu ile test et, guvenlik kurallarini
+   herkese acarak hatayi cozme.
+
+3. Yönetici: mevcut admin hesabinin e-posta adresi kullanildi.
+   Firebase Authentication'da e-posta dogrulanmis olmali.
+   Dilek Kutusu'ndaki yonetim ikonundan veya mevcut AdminMenuPage'den girilir.
+   Kullanici adi veya telefon gibi bilgiler dilek ilaninda gosterilmez.
+   Yonetici, kullanici UID'siyle kendi yetkili kullanici kayitlari uzerinden
+   guvenli iletisim kurabilir. Otomatik mesajlasma veya odeme yoktur.
+
+4. Isleyis: Kullanici -> ozel dilek kaydi (pending) -> kullanici izin verdiyse
+   yonetici anonim metni inceler ve yayinlar -> gonullu basvurusu veya
+   Diledigin tarafindan ustlenme -> teslim edildi -> dilek sahibi onaylar ->
+   yonetici tamamlar. Paylasim izni yoksa ozel dilek sadece yonetimden ilerler.
+   Kullanici dilegini geri cekebilir. Diger kullanicilar ozel dilekleri goremez.
+   Gonullu ve bildirim basvurulari onay bekler. Rapor / kullanicinin paylasimlarini
+   gizleme vardir. Demo dilekler sadece ornektir, gonullu olunamaz.
+
+5. Test senaryolari:
+   - A kullanicisi gizli dilek olustursun. B kullanicisi kaydi okuyamasin.
+   - A paylasim izinli dilek olustursun. Yonetici onaylayinca B gorebilsin.
+   - B gonullu olsun. Yoneticiden baska kimse tum basvurulari okuyamasin.
+   - B kendi dilegine basvuramasin; ayni dilege iki kez basvuramasin.
+   - Yonetici B'yi secsin, teslim edildi yapsin, A onaylasin, yonetici tamamlasin.
+   - A geri cekince herkese acik belge silinsin.
+   - Uye olmayan biri ozel ve herkese acik koleksiyonlari okuyamasin.
+   - Yonetici olmayan biri bir dilegi yayinlayamasin veya durumunu degistiremesin.
+   - Firestore Rules Playground veya Emulator ile izinleri dogrula.
+   - Android Studio terminalinde flutter analyze; ardindan USB ile flutter run.
+   - Tum testler bitmeden GitHub/Codemagic uzerinden yayinlama.
+
+Not: Para toplama/odeme sistemi, reklam goruntu izni, otomatik iletisim, bildirim,
+sayfalama ve ayri yonetim uygulamasina entegrasyon bu ilk pakette yoktur.

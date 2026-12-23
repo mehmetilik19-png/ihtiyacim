@@ -156,14 +156,14 @@ class _SplashPageState extends State<SplashPage>
                                     ],
                                   ),
                                   child: ClipRRect(
-  borderRadius: BorderRadius.circular(24),
-  child: Image.asset(
-    'assets/diledigin/logo.png',
-    width: 120,
-    height: 120,
-    fit: BoxFit.cover,
-  ),
-),
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: Image.asset(
+                                      'assets/diledigin/logo.png',
+                                      width: 120,
+                                      height: 120,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),

@@ -1,0 +1,144 @@
+    // BEGIN DILEDIGIN_SOCIAL_V3
+    function d3Member() {
+      return request.auth != null &&
+        request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous';
+    }
+    function d3Admin() {
+      return d3Member() && request.auth.token.get('marketAdmin', false) == true;
+    }
+    function d3Self(id) { return d3Member() && request.auth.uid == id; }
+    function d3Text(s, n) { return s is string && s.size() > 0 && s.size() <= n; }
+    function d3Optional(s, n) { return s is string && s.size() <= n; }
+    function d3ProfilePath(id) {
+      return /databases/$(database)/documents/diledigin_v3_profiles/$(id);
+    }
+    function d3Name(name) {
+      return d3Member() && exists(d3ProfilePath(request.auth.uid)) &&
+        get(d3ProfilePath(request.auth.uid)).data.name == name;
+    }
+    function d3Media(s, id) {
+      return s is string && s.size() <= 2500 &&
+        (s == '' || s.matches('https://firebasestorage[.]googleapis[.]com/v0/b/[^/]+/o/diledigin_v3_media%2F' + request.auth.uid + '%2F' + id + '%2F[^?]+[?].*'));
+    }
+    function d3NewStory(id) {
+      let d = request.resource.data;
+      return d3Member() && d.keys().hasAll(['uid','name','city','text','photo','video','status','verified','chainFrom','createdAt','consent']) &&
+        d.keys().hasOnly(['uid','name','city','text','photo','video','status','verified','chainFrom','createdAt','consent']) &&
+        d.uid == request.auth.uid && d3Name(d.name) &&
+        d3Text(d.city,50) && d3Text(d.text,4000) && d3Media(d.photo,id) && d3Media(d.video,id) &&
+        d.status == 'pending' && d.verified == false && d.consent == true &&
+        d3Optional(d.chainFrom,100) && d.createdAt == request.time;
+    }
+    function d3Withdraw() {
+      return d3Self(resource.data.uid) && request.resource.data.status == 'withdrawn' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+    function d3Moderate() {
+      return d3Admin() && resource.data.status != 'withdrawn' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','verified']) &&
+        request.resource.data.status in ['pending','published','rejected','fulfilled'] &&
+        request.resource.data.verified is bool;
+    }
+    function d3PublicPost(id) {
+      return get(/databases/$(database)/documents/diledigin_v3_posts/$(id)).data.status == 'published';
+    }
+    function d3PublicWish(id) {
+      return get(/databases/$(database)/documents/diledigin_v3_wishes/$(id)).data.status == 'published';
+    }
+    function d3WishOwner(id) {
+      return d3Member() && get(/databases/$(database)/documents/diledigin_v3_wishes/$(id)).data.uid == request.auth.uid;
+    }
+    function d3TimeOnly() {
+      return request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+    }
+
+    match /diledigin_v3_profiles/{id} {
+      allow read: if true;
+      allow create, update: if d3Self(id) &&
+        request.resource.data.keys().hasAll(['name','city','bio','business']) &&
+        request.resource.data.keys().hasOnly(['name','city','bio','business']) &&
+        d3Text(request.resource.data.name,80) && d3Text(request.resource.data.city,50) &&
+        d3Optional(request.resource.data.bio,400) && request.resource.data.business is bool;
+      allow delete: if false;
+    }
+    match /diledigin_v3_posts/{id} {
+      allow read: if resource.data.status == 'published' || d3Self(resource.data.uid) || d3Admin();
+      allow create: if d3NewStory(id);
+      allow update: if d3Withdraw() || d3Moderate();
+      allow delete: if false;
+      match /likes/{userId} {
+        allow read: if d3PublicPost(id) || d3Admin();
+        allow create: if d3Self(userId) && d3PublicPost(id) && d3TimeOnly();
+        allow delete: if d3Self(userId);
+        allow update: if false;
+      }
+      match /comments/{commentId} {
+        allow read: if d3PublicPost(id) || d3Admin();
+        allow create: if d3Member() && d3PublicPost(id) &&
+          request.resource.data.keys().hasAll(['uid','name','text','createdAt']) &&
+          request.resource.data.keys().hasOnly(['uid','name','text','createdAt']) &&
+          request.resource.data.uid == request.auth.uid && d3Name(request.resource.data.name) &&
+          d3Text(request.resource.data.text,500) && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if d3Self(resource.data.uid) || d3Admin();
+      }
+    }
+    match /diledigin_v3_wishes/{id} {
+      allow read: if resource.data.status == 'published' || d3Self(resource.data.uid) || d3Admin();
+      allow create: if d3NewStory(id);
+      allow update: if d3Withdraw() || d3Moderate();
+      allow delete: if false;
+      match /offers/{userId} {
+        allow read: if d3Self(userId) || d3WishOwner(id) || d3Admin();
+        allow create: if d3Self(userId) && d3PublicWish(id) && !d3WishOwner(id) &&
+          request.resource.data.keys().hasAll(['uid','name','text','status','createdAt']) &&
+          request.resource.data.keys().hasOnly(['uid','name','text','status','createdAt']) &&
+          request.resource.data.uid == userId && d3Name(request.resource.data.name) &&
+          d3Text(request.resource.data.text,1000) && request.resource.data.status == 'pending' &&
+          request.resource.data.createdAt == request.time;
+        allow update: if d3Admin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          request.resource.data.status in ['pending','accepted','declined'];
+        allow delete: if d3Self(userId) || d3Admin();
+      }
+    }
+    match /diledigin_v3_following/{owner}/items/{target} {
+      allow read: if true;
+      allow create: if d3Self(owner) && owner != target && exists(d3ProfilePath(target)) && d3TimeOnly() &&
+        existsAfter(/databases/$(database)/documents/diledigin_v3_followers/$(target)/items/$(owner));
+      allow delete: if d3Self(owner) &&
+        !existsAfter(/databases/$(database)/documents/diledigin_v3_followers/$(target)/items/$(owner));
+      allow update: if false;
+    }
+    match /diledigin_v3_followers/{target}/items/{owner} {
+      allow read: if true;
+      allow create: if d3Self(owner) && owner != target && exists(d3ProfilePath(target)) && d3TimeOnly() &&
+        existsAfter(/databases/$(database)/documents/diledigin_v3_following/$(owner)/items/$(target));
+      allow delete: if d3Self(owner) &&
+        !existsAfter(/databases/$(database)/documents/diledigin_v3_following/$(owner)/items/$(target));
+      allow update: if false;
+    }
+    match /diledigin_v3_blocks/{owner}/items/{target} {
+      allow read, delete: if d3Self(owner);
+      allow create, update: if d3Self(owner) && owner != target && d3TimeOnly();
+    }
+    match /diledigin_v3_reports/{id} {
+      allow create: if d3Member() && request.resource.data.keys().hasAll(['uid','kind','targetId','reason','createdAt']) &&
+        request.resource.data.keys().hasOnly(['uid','kind','targetId','reason','createdAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.kind in ['posts','wishes','comments'] &&
+        d3Text(request.resource.data.targetId,250) && d3Text(request.resource.data.reason,1000) &&
+        request.resource.data.createdAt == request.time;
+      allow read, delete: if d3Admin();
+      allow update: if false;
+    }
+    match /diledigin_v3_partners/{id} {
+      allow read: if true;
+      allow create, update: if d3Admin() && d3TimeOnly() && get(d3ProfilePath(id)).data.business == true;
+      allow delete: if d3Admin();
+    }
+    match /diledigin_v3_community/{id} {
+      allow read: if true;
+      allow write: if d3Admin() && id in ['weekly','awards'];
+    }
+    // END DILEDIGIN_SOCIAL_V3

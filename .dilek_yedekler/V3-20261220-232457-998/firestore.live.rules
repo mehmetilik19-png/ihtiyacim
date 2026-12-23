@@ -1,0 +1,457 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // MARKET_CITY_READ_V4
+    match /market_cities_v2/{city} {
+      allow read: if true;
+    }
+
+    // MARKET_VISIBLE_V3
+    match /market_products_v2/{productId} {
+      allow read: if resource.data.visible == true;
+    }
+
+    // GIRIS VE YONETICI KONTROLU
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.get('marketAdmin', false) == true;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function ownsOrder(orderId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/orders/$(orderId))
+          .data.buyerId == request.auth.uid;
+    }
+
+    function ownsOrderAfter(orderId) {
+      return signedIn()
+        && getAfter(/databases/$(database)/documents/orders/$(orderId))
+          .data.buyerId == request.auth.uid;
+    }
+
+    function orderStatusAfter(orderId) {
+      return getAfter(
+        /databases/$(database)/documents/orders/$(orderId)
+      ).data.status;
+    }
+
+    // KULLANICILAR VE BILDIRIM AYARLARI
+
+    match /users/{uid} {
+
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'fcmToken',
+          'notificationsEnabled',
+          'notificationSettings',
+          'updatedAt'
+        ]);
+
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'fcmToken',
+            'notificationsEnabled',
+            'notificationSettings',
+            'updatedAt'
+          ]);
+
+      allow delete: if false;
+    }
+
+    // REKLAM VE DUYURULAR
+
+    match /admin_ads/{id} {
+
+      allow read: if isAdmin()
+        || resource.data.active == true;
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ESKI MARKET SIPARISLERI
+
+    match /orders/{orderId} {
+
+      allow read: if isAdmin()
+        || isOwner(resource.data.buyerId);
+
+      allow create: if signedIn()
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.orderId == orderId
+        && request.resource.data.status == 'created'
+        && request.resource.data.archived == false
+        && request.resource.data.grandTotal is number
+        && request.resource.data.grandTotal >= 0
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.keys().hasOnly([
+          'orderId',
+          'buyerId',
+          'buyerEmail',
+          'items',
+          'address',
+          'grandTotal',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'archived',
+          'customerPhotos'
+        ]);
+
+      allow update: if isAdmin()
+        || (
+          isOwner(resource.data.buyerId)
+          && resource.data.status == 'delivered'
+          && resource.data.returnDeadline is int
+          && request.time.toMillis()
+             <= resource.data.returnDeadline
+          && request.resource.data.status == 'return_requested'
+          && request.resource.data.returnReason is string
+          && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly([
+               'status',
+               'returnReason',
+               'returnRequestedAt',
+               'updatedAt'
+             ])
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // KULLANICIYA OZEL SIPARIS LISTESI
+
+    match /user_orders/{uid}/orders/{orderId} {
+
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isAdmin()
+        || (
+          isOwner(uid)
+          && ownsOrderAfter(orderId)
+          && request.resource.data.orderId == orderId
+          && request.resource.data.keys().hasOnly([
+            'orderId',
+            'createdAt',
+            'updatedAt'
+          ])
+        );
+
+      allow update, delete: if isAdmin();
+    }
+
+    // SIPARIS HAREKETLERI
+
+    match /order_events/{orderId}/events/{eventId} {
+
+      allow read: if isAdmin() || ownsOrder(orderId);
+
+      allow create: if isAdmin()
+        || (
+          ownsOrderAfter(orderId)
+          && (
+            (
+              request.resource.data.type == 'created'
+              && orderStatusAfter(orderId) == 'created'
+              && !exists(
+                /databases/$(database)/documents/orders/$(orderId)
+              )
+            )
+            ||
+            (
+              request.resource.data.type == 'return_requested'
+              && orderStatusAfter(orderId) == 'return_requested'
+              && get(
+                /databases/$(database)/documents/orders/$(orderId)
+              ).data.status == 'delivered'
+            )
+          )
+          && request.resource.data.keys().hasOnly([
+            'type',
+            'message',
+            'createdAt'
+          ])
+        );
+
+      allow update, delete: if false;
+    }
+
+    // SIPARIS MESAJLARI
+
+    match /messages/{orderId}/items/{messageId} {
+
+      allow read: if isAdmin() || ownsOrder(orderId);
+
+      allow create: if isAdmin()
+        || (
+          ownsOrderAfter(orderId)
+          && request.resource.data.keys().hasOnly([
+            'from',
+            'text',
+            'createdAt',
+            'system'
+          ])
+          && request.resource.data.text is string
+          && (
+            (
+              request.resource.data.from == request.auth.uid
+              && request.resource.data.system == false
+            )
+            ||
+            (
+              request.resource.data.from == 'system'
+              && request.resource.data.system == true
+              && (
+                (
+                  !exists(
+                    /databases/$(database)/documents/orders/$(orderId)
+                  )
+                  && orderStatusAfter(orderId) == 'created'
+                  && request.resource.data.text ==
+                    'Sipariş alındı. Hazırlık başlayınca haber vereceğiz.'
+                )
+                ||
+                (
+                  get(
+                    /databases/$(database)/documents/orders/$(orderId)
+                  ).data.status == 'delivered'
+                  && orderStatusAfter(orderId) == 'return_requested'
+                  && request.resource.data.text ==
+                    'İade talebin alındı. Admin inceleyecek.'
+                )
+              )
+            )
+          )
+        );
+
+      allow update, delete: if false;
+    }
+
+    // KULLANICI BILDIRIMLERI
+
+    match /notifications/{uid}/items/{id} {
+
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isAdmin();
+
+      allow update: if isAdmin()
+        || (
+          isOwner(uid)
+          && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool
+        );
+
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // =================================
+    // IHTIYACIM YONETIM V2
+    // =================================
+
+    // YENI URUN KATALOGU
+
+    match /market_products_v2/{id} {
+
+      allow read: if request.auth != null
+        && resource.data.visible == true;
+
+      allow read: if isAdmin()
+        || (
+          signedIn()
+          && resource.data.active == true
+          && resource.data.ready == true
+        );
+
+      allow create, update: if isAdmin();
+
+      allow delete: if false;
+    }
+
+    // SEHIR BAZLI SATIS YONETIMI
+
+    match /market_cities_v2/{id} {
+
+      allow read: if signedIn();
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    // YENI MARKET SIPARISLERI
+
+    match /market_orders_v2/{id} {
+
+      allow read: if isAdmin()
+        || isOwner(resource.data.uid);
+
+      allow create, update, delete: if false;
+    }
+
+    // =================================
+    // IHTIYACIM SANAL MARKET V4
+    // =================================
+
+    // OZEL ILANLAR VE TASLAKLAR
+    // ALIS FIYATI, KAR VE TEDARIKCI BILGILERI
+    // SADECE YONETICI ERISEBILIR
+
+    match /market_private_listings_v4/{id} {
+
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    // MUSTERIYE GORUNEN MARKET ILANLARI
+
+    match /market_public_listings_v4/{id} {
+
+      allow read: if isAdmin()
+        || resource.data.visible == true;
+
+      allow create, update, delete: if isAdmin();
+    }
+
+    // DILEK KUTUSU: özel dilekler, denetimli yayın, gönüllü ve bildirimler
+    function dilekSignedIn() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function dilekAdmin() {
+      return dilekSignedIn() && isAdmin() &&
+        request.auth.token.get('email', '') == 'mehmetilik19@gmail.com' &&
+        request.auth.token.get('email_verified', false) == true;
+    }
+    function dilekValidText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+    function dilekRequestPath(id) {
+      return /databases/$(database)/documents/dilek_requests/$(id);
+    }
+    function dilekPublicPath(id) {
+      return /databases/$(database)/documents/dilek_public/$(id);
+    }
+
+    match /dilek_requests/{wishId} {
+      allow create: if dilekSignedIn() &&
+        request.resource.data.keys().hasOnly(['ownerUid','text','allowPublish','status','createdAt']) &&
+        request.resource.data.keys().hasAll(['ownerUid','text','allowPublish','status','createdAt']) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        dilekValidText(request.resource.data.text, 4000) &&
+        request.resource.data.allowPublish is bool &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time;
+
+      allow read: if dilekSignedIn() &&
+        (resource.data.ownerUid == request.auth.uid || dilekAdmin());
+
+      allow update: if dilekSignedIn() && (
+        (resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          ((resource.data.status == 'delivered' && request.resource.data.status == 'confirmed') ||
+            (!(resource.data.status in ['withdrawn','rejected']) &&
+              request.resource.data.status == 'withdrawn' &&
+              !existsAfter(dilekPublicPath(wishId)))))
+        ||
+        (dilekAdmin() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','provider','offerId']) &&
+          (
+            (resource.data.status == 'pending' && (
+              (request.resource.data.status == 'published' && resource.data.allowPublish == true) ||
+              request.resource.data.status in ['matched','rejected'])) ||
+            (resource.data.status == 'published' && request.resource.data.status in ['matched','rejected']) ||
+            (resource.data.status == 'matched' && request.resource.data.status == 'delivered') ||
+            (resource.data.status == 'confirmed' && request.resource.data.status == 'fulfilled')
+          ))
+      );
+      allow delete: if false;
+    }
+
+    match /dilek_aliases/{ownerId} {
+      allow read: if dilekAdmin();
+      allow create: if dilekAdmin() &&
+        request.resource.data.keys().hasOnly(['key']) &&
+        dilekValidText(request.resource.data.key, 100);
+      allow update, delete: if false;
+    }
+
+    match /dilek_public/{wishId} {
+      allow read: if dilekSignedIn();
+      allow create, update: if dilekAdmin() &&
+        request.resource.data.keys().hasAll(['text','authorKey','status','provider','createdAt']) &&
+        request.resource.data.keys().hasOnly(['text','authorKey','status','provider','createdAt']) &&
+        dilekValidText(request.resource.data.text, 4000) &&
+        dilekValidText(request.resource.data.authorKey, 100) &&
+        request.resource.data.provider in ['', 'Dilediğin', 'Gönüllü'] &&
+        request.resource.data.status in ['published','matched','fulfilled'] &&
+        request.resource.data.createdAt is timestamp &&
+        existsAfter(dilekRequestPath(wishId)) &&
+        getAfter(dilekRequestPath(wishId)).data.allowPublish == true &&
+        getAfter(dilekRequestPath(wishId)).data.status == request.resource.data.status;
+      allow delete: if dilekAdmin() || (dilekSignedIn() &&
+        existsAfter(dilekRequestPath(wishId)) &&
+        getAfter(dilekRequestPath(wishId)).data.ownerUid == request.auth.uid &&
+        getAfter(dilekRequestPath(wishId)).data.status == 'withdrawn');
+    }
+
+    match /dilek_offers/{offerId} {
+      allow create: if dilekSignedIn() &&
+        request.resource.data.keys().hasOnly(['wishId','volunteerUid','message','status','createdAt']) &&
+        request.resource.data.keys().hasAll(['wishId','volunteerUid','message','status','createdAt']) &&
+        request.resource.data.wishId is string &&
+        offerId == request.resource.data.wishId + '_' + request.auth.uid &&
+        request.resource.data.volunteerUid == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time &&
+        dilekValidText(request.resource.data.message, 1000) &&
+        exists(dilekPublicPath(request.resource.data.wishId)) &&
+        get(dilekPublicPath(request.resource.data.wishId)).data.status == 'published' &&
+        exists(dilekRequestPath(request.resource.data.wishId)) &&
+        get(dilekRequestPath(request.resource.data.wishId)).data.ownerUid != request.auth.uid;
+      allow read: if dilekSignedIn() &&
+        (resource.data.volunteerUid == request.auth.uid || dilekAdmin());
+      allow update: if dilekAdmin() && resource.data.status == 'pending' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status in ['accepted','declined'];
+      allow delete: if false;
+    }
+
+    match /dilek_reports/{reportId} {
+      allow create: if dilekSignedIn() &&
+        request.resource.data.keys().hasAll(['wishId','reporterUid','reason','status','createdAt']) &&
+        request.resource.data.keys().hasOnly(['wishId','reporterUid','reason','status','createdAt']) &&
+        request.resource.data.wishId is string &&
+        reportId == request.resource.data.wishId + '_' + request.auth.uid &&
+        exists(dilekPublicPath(request.resource.data.wishId)) &&
+        request.resource.data.reporterUid == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time &&
+        dilekValidText(request.resource.data.reason, 500);
+      allow read: if dilekAdmin();
+      allow update: if dilekAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status == 'reviewed';
+      allow delete: if false;
+    }
+
+    // TANIMSIZ ALANLARI KORU
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+  }
+}

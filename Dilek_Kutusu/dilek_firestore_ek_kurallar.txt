@@ -1,0 +1,126 @@
+// DILEK_KUTUSU_V1
+// Bu blok mevcut Firestore kurallarinda match /databases/{database}/documents
+// blogunun ICINE eklenir. Mevcut kurallar silinmez.
+// Genis kapsamli allow read/write kurallari bu kontrolleri gecersiz kilabilir.
+// Mevcut tum kurallar denetlenmeden yayinlanmamali.
+
+function dilekSignedIn() {
+  return request.auth != null &&
+    request.auth.token.firebase.sign_in_provider != 'anonymous';
+}
+function dilekAdmin() {
+  return dilekSignedIn() &&
+    request.auth.token.get('email', '') == 'mehmetilik19@gmail.com' &&
+    request.auth.token.get('email_verified', false) == true;
+}
+function dilekValidText(value, maxLength) {
+  return value is string && value.size() > 0 && value.size() <= maxLength;
+}
+function dilekRequestPath(id) {
+  return /databases/$(database)/documents/dilek_requests/$(id);
+}
+function dilekPublicPath(id) {
+  return /databases/$(database)/documents/dilek_public/$(id);
+}
+
+match /dilek_requests/{wishId} {
+  allow create: if dilekSignedIn() &&
+    request.resource.data.keys().hasOnly(['ownerUid','text','allowPublish','status','createdAt']) &&
+    request.resource.data.keys().hasAll(['ownerUid','text','allowPublish','status','createdAt']) &&
+    request.resource.data.ownerUid == request.auth.uid &&
+    dilekValidText(request.resource.data.text, 4000) &&
+    request.resource.data.allowPublish is bool &&
+    request.resource.data.status == 'pending' &&
+    request.resource.data.createdAt == request.time;
+
+  allow read: if dilekSignedIn() &&
+    (resource.data.ownerUid == request.auth.uid || dilekAdmin());
+
+  allow update: if dilekSignedIn() && (
+    (resource.data.ownerUid == request.auth.uid &&
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+      ((resource.data.status == 'delivered' && request.resource.data.status == 'confirmed') ||
+        (!(resource.data.status in ['withdrawn','rejected']) &&
+          request.resource.data.status == 'withdrawn' &&
+          !existsAfter(dilekPublicPath(wishId)))))
+    ||
+    (dilekAdmin() &&
+      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','provider','offerId']) &&
+      (
+        (resource.data.status == 'pending' && (
+          (request.resource.data.status == 'published' && resource.data.allowPublish == true) ||
+          request.resource.data.status in ['matched','rejected'])) ||
+        (resource.data.status == 'published' && request.resource.data.status in ['matched','rejected']) ||
+        (resource.data.status == 'matched' && request.resource.data.status == 'delivered') ||
+        (resource.data.status == 'confirmed' && request.resource.data.status == 'fulfilled')
+      ))
+  );
+  allow delete: if false;
+}
+
+match /dilek_aliases/{ownerId} {
+  allow read: if dilekAdmin();
+  allow create: if dilekAdmin() &&
+    request.resource.data.keys().hasOnly(['key']) &&
+    dilekValidText(request.resource.data.key, 100);
+  allow update, delete: if false;
+}
+
+match /dilek_public/{wishId} {
+  allow read: if dilekSignedIn();
+  allow create, update: if dilekAdmin() &&
+    request.resource.data.keys().hasAll(['text','authorKey','status','provider','createdAt']) &&
+    request.resource.data.keys().hasOnly(['text','authorKey','status','provider','createdAt']) &&
+    dilekValidText(request.resource.data.text, 4000) &&
+    dilekValidText(request.resource.data.authorKey, 100) &&
+    request.resource.data.provider in ['', 'Dilediğin', 'Gönüllü'] &&
+    request.resource.data.status in ['published','matched','fulfilled'] &&
+    request.resource.data.createdAt is timestamp &&
+    existsAfter(dilekRequestPath(wishId)) &&
+    getAfter(dilekRequestPath(wishId)).data.allowPublish == true &&
+    getAfter(dilekRequestPath(wishId)).data.status == request.resource.data.status;
+  allow delete: if dilekAdmin() || (dilekSignedIn() &&
+    existsAfter(dilekRequestPath(wishId)) &&
+    getAfter(dilekRequestPath(wishId)).data.ownerUid == request.auth.uid &&
+    getAfter(dilekRequestPath(wishId)).data.status == 'withdrawn');
+}
+
+match /dilek_offers/{offerId} {
+  allow create: if dilekSignedIn() &&
+    request.resource.data.keys().hasOnly(['wishId','volunteerUid','message','status','createdAt']) &&
+    request.resource.data.keys().hasAll(['wishId','volunteerUid','message','status','createdAt']) &&
+    request.resource.data.wishId is string &&
+    offerId == request.resource.data.wishId + '_' + request.auth.uid &&
+    request.resource.data.volunteerUid == request.auth.uid &&
+    request.resource.data.status == 'pending' &&
+    request.resource.data.createdAt == request.time &&
+    dilekValidText(request.resource.data.message, 1000) &&
+    exists(dilekPublicPath(request.resource.data.wishId)) &&
+    get(dilekPublicPath(request.resource.data.wishId)).data.status == 'published' &&
+    exists(dilekRequestPath(request.resource.data.wishId)) &&
+    get(dilekRequestPath(request.resource.data.wishId)).data.ownerUid != request.auth.uid;
+  allow read: if dilekSignedIn() &&
+    (resource.data.volunteerUid == request.auth.uid || dilekAdmin());
+  allow update: if dilekAdmin() && resource.data.status == 'pending' &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+    request.resource.data.status in ['accepted','declined'];
+  allow delete: if false;
+}
+
+match /dilek_reports/{reportId} {
+  allow create: if dilekSignedIn() &&
+    request.resource.data.keys().hasAll(['wishId','reporterUid','reason','status','createdAt']) &&
+    request.resource.data.keys().hasOnly(['wishId','reporterUid','reason','status','createdAt']) &&
+    request.resource.data.wishId is string &&
+    reportId == request.resource.data.wishId + '_' + request.auth.uid &&
+    exists(dilekPublicPath(request.resource.data.wishId)) &&
+    request.resource.data.reporterUid == request.auth.uid &&
+    request.resource.data.status == 'pending' &&
+    request.resource.data.createdAt == request.time &&
+    dilekValidText(request.resource.data.reason, 500);
+  allow read: if dilekAdmin();
+  allow update: if dilekAdmin() &&
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+    request.resource.data.status == 'reviewed';
+  allow delete: if false;
+}
