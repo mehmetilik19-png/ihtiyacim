@@ -1,4 +1,4 @@
-﻿name: ihtiyacim
+name: ihtiyacim
 description: Diledigin mobil uygulamasi
 publish_to: 'none'
 version: 2.1.1+33
@@ -54,7 +54,7 @@ flutter:
     - assets/diledigin/logo.png
     - assets/sfx/
     - assets/bgm/
-    - assets/icon/AdsÄ±z tasarÄ±m.png
+    - assets/icon/Adsız tasarım.png
 
 flutter_icons:
   android: true
